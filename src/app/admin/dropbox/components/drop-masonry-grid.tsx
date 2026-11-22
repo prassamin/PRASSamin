@@ -1,0 +1,326 @@
+"use client";
+
+import React from "react";
+import { Spinner, cn } from "@heroui/react";
+import {
+  LuCheck,
+  LuCopy,
+  LuDownload,
+  LuExternalLink,
+  LuFile,
+  LuFileAudio,
+  LuFileText,
+  LuImage,
+  LuLink,
+  LuShieldCheck,
+  LuTrash2,
+  LuVideo,
+} from "react-icons/lu";
+import { IoPlayOutline } from "react-icons/io5";
+import {
+  formatItemTypeLabel,
+  isAudioMime,
+  isImageMime,
+  isVideoMime,
+} from "@/lib/file-type";
+import {
+  formatBytes,
+  formatDate,
+  type DecryptedDropItem,
+  type DropPreviewState,
+} from "../types";
+import { DropCardThumbnail } from "./drop-card-thumbnail";
+
+interface DropMasonryGridProps {
+  items: DecryptedDropItem[];
+  busyFileId: string | null;
+  copiedItemId: string | null;
+  onPreviewFile: (item: DecryptedDropItem) => void;
+  onPreviewText: (state: DropPreviewState) => void;
+  onDownloadFile: (item: DecryptedDropItem) => void;
+  onCopyText: (id: string, value: string) => void;
+  onDeleteDrop: (item: DecryptedDropItem) => void;
+}
+
+export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
+  items,
+  busyFileId,
+  copiedItemId,
+  onPreviewFile,
+  onPreviewText,
+  onDownloadFile,
+  onCopyText,
+  onDeleteDrop,
+}) => {
+  if (items.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-muted/20 py-16 px-4 text-center">
+        <div className="w-14 h-14 rounded-2xl bg-accent/10 text-accent flex items-center justify-center mb-4">
+          <LuShieldCheck className="w-7 h-7" />
+        </div>
+        <h3 className="text-lg font-bold text-white font-rethink">
+          No drops yet
+        </h3>
+        <p className="text-xs sm:text-sm text-neutral-400 font-inter mt-1.5 max-w-sm mx-auto leading-relaxed">
+          Open /dropbox from any device to send encrypted notes, links, or files
+          here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-3.5">
+      {items.map((item) => {
+        const { record, meta, decryptError } = item;
+        const isBusy = busyFileId === record.id;
+        const isCopied = copiedItemId === record.id;
+        const mime = meta?.mimeType || "";
+        const isVideo = isVideoMime(mime, meta?.fileName);
+        const isAudio = isAudioMime(mime, meta?.fileName);
+        const isImage =
+          meta?.kind === "image" || isImageMime(mime, meta?.fileName);
+
+        const iconTone = isImage
+          ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+          : isVideo
+            ? "bg-purple-500/10 border-purple-500/20 text-purple-400"
+            : isAudio
+              ? "bg-pink-500/10 border-pink-500/20 text-pink-400"
+              : meta?.kind === "link"
+                ? "bg-sky-500/10 border-sky-500/20 text-sky-400"
+                : record.hasFile
+                  ? "bg-white/5 border-white/10 text-neutral-300"
+                  : "bg-amber-500/10 border-amber-500/20 text-amber-400";
+
+        let linkHost = "";
+        if (meta?.kind === "link" && meta.text) {
+          try {
+            linkHost = new URL(meta.text).hostname.replace(/^www\./, "");
+          } catch {
+            linkHost = "";
+          }
+        }
+
+        const handleCardClick = () => {
+          if (decryptError) return;
+          if (record.hasFile && meta?.fileKeyHex) {
+            if (!isBusy) onPreviewFile(item);
+            return;
+          }
+          if (meta?.text && meta.kind !== "link") {
+            onPreviewText({
+              title: meta.title || "Decrypted Note",
+              mimeType: "text/plain",
+              textContent: meta.text,
+            });
+          }
+        };
+
+        const showInlineThumb =
+          record.hasFile &&
+          !decryptError &&
+          !meta?.chunks?.length &&
+          Boolean(record.fileUrl) &&
+          Boolean(meta?.fileKeyHex) &&
+          (isImage ||
+            isVideo ||
+            !mime ||
+            mime === "application/octet-stream");
+
+        const hasVisualThumb = Boolean(
+          !decryptError && (meta?.thumbDataUrl || showInlineThumb),
+        );
+
+        const KindIcon = isImage
+          ? LuImage
+          : isVideo
+            ? LuVideo
+            : isAudio
+              ? LuFileAudio
+              : mime === "application/pdf"
+                ? LuFileText
+                : LuFile;
+
+        const typeBadge = formatItemTypeLabel(meta?.mimeType, meta?.fileName);
+
+        return (
+          <div
+            key={record.id}
+            onClick={handleCardClick}
+            className={cn(
+              "group break-inside-avoid mb-3.5 rounded-2xl border border-white/8 bg-neutral-900/60 hover:border-white/18 hover:bg-neutral-900/90 transition-all duration-200 overflow-hidden flex flex-col",
+              (record.hasFile || (meta?.text && meta.kind !== "link")) &&
+                !decryptError &&
+                "cursor-pointer",
+            )}
+          >
+            {/* Low-res decrypted thumbnail (instant from encrypted metadata, or fallback for single-part) */}
+            {!decryptError && meta?.thumbDataUrl ? (
+              <div className="relative w-full bg-black/40 border-b border-white/6 overflow-hidden">
+                <img
+                  src={meta.thumbDataUrl}
+                  alt={meta.title || meta.fileName || "Encrypted preview"}
+                  className="w-full max-h-60 object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+                {isVideo && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/25">
+                    <div className="w-9 h-9 rounded-full bg-black/65 text-white flex items-center justify-center backdrop-blur-sm">
+                      <IoPlayOutline className="w-4 h-4 translate-x-px" />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              showInlineThumb &&
+              meta && (
+                <DropCardThumbnail
+                  record={record}
+                  meta={meta}
+                  isVideo={isVideo}
+                />
+              )
+            )}
+
+            {/* Card Body */}
+            <div className={cn((!record.hasFile || !hasVisualThumb) && "p-4")}>
+              {decryptError && (
+                <p className="text-xs text-red-400">{decryptError}</p>
+              )}
+
+              {/* File Info Row (for PDFs, archives, audio, and files without an inline thumbnail) */}
+              {!decryptError && record.hasFile && !hasVisualThumb && (
+                <div className="flex items-start gap-3">
+                  <div
+                    className={cn(
+                      "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0",
+                      iconTone,
+                    )}
+                  >
+                    {isBusy ? (
+                      <Spinner size="sm" color="current" />
+                    ) : (
+                      <KindIcon className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-xs sm:text-sm font-medium text-white wrap-break-word leading-snug">
+                      {meta?.title || meta?.fileName || "Encrypted File"}
+                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/5 border border-white/8 text-neutral-300">
+                        {typeBadge}
+                      </span>
+                      <span className="text-[11px] text-neutral-400 font-mono">
+                        {formatBytes(meta?.fileSize ?? record.fileBytes)}
+                      </span>
+                      {meta?.chunks && meta.chunks.length > 1 && (
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent/10 border border-accent/20 text-accent">
+                          {meta.chunks.length} parts
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Note / Text Content */}
+              {!decryptError && meta?.text && meta.kind !== "link" && (
+                <div className="space-y-1.5">
+                  {meta.title && (
+                    <p className="text-sm font-semibold text-white leading-snug">
+                      {meta.title}
+                    </p>
+                  )}
+                  <p className="text-xs sm:text-[13px] text-neutral-200 font-inter whitespace-pre-wrap wrap-break-word leading-relaxed line-clamp-14">
+                    {meta.text}
+                  </p>
+                </div>
+              )}
+
+              {/* Link Card */}
+              {!decryptError && meta?.kind === "link" && meta.text && (
+                <a
+                  href={meta.text}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-black/30 border border-white/8 hover:border-white/20 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className={cn(
+                        "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0",
+                        iconTone,
+                      )}
+                    >
+                      <LuLink className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-white truncate">
+                        {meta.title || linkHost || "Saved Link"}
+                      </p>
+                      <p className="text-[11px] text-neutral-400 truncate">
+                        {meta.text}
+                      </p>
+                    </div>
+                  </div>
+                  <LuExternalLink className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                </a>
+              )}
+            </div>
+
+            {/* Footer: Date + Compact Actions */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="px-3.5 py-2 border-t border-white/5 bg-white/1.5 flex items-center justify-between gap-2"
+            >
+              <span className="text-[10px] text-neutral-500 truncate">
+                {formatDate(record.createdAt)}
+              </span>
+
+              <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                {meta?.text && (
+                  <button
+                    type="button"
+                    title="Copy"
+                    onClick={() => onCopyText(record.id, meta.text || "")}
+                    className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+                  >
+                    {isCopied ? (
+                      <LuCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <LuCopy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
+
+                {record.hasFile && meta?.fileKeyHex && (
+                  <button
+                    type="button"
+                    title="Download"
+                    disabled={isBusy}
+                    onClick={() => onDownloadFile(item)}
+                    className="p-1.5 rounded-lg text-accent hover:bg-accent/15 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <LuDownload className="w-3.5 h-3.5" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  title="Delete"
+                  onClick={() => onDeleteDrop(item)}
+                  aria-label="Delete drop"
+                  className="p-1.5 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer"
+                >
+                  <LuTrash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};

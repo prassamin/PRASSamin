@@ -30,7 +30,7 @@ export function RootProviders({
   // scrollables (code blocks, tables) — native scroll there avoids all
   // Lenis wheel-capture conflicts.
   const isReadingPage =
-    pathname?.startsWith("/blogs/") || pathname?.startsWith("/projects/");
+    pathname?.startsWith("/blogs/") || pathname?.startsWith("/projects/")|| pathname?.startsWith("/admin");
 
   const content = (
     <ConfirmProvider>

@@ -12,13 +12,11 @@ import {
   LuFolderOpen,
   LuLogOut,
   LuKeyRound,
-  LuBoxes,
-  LuActivity,
   LuUser,
   LuPlug,
 } from "react-icons/lu";
 import { VscMcp } from "react-icons/vsc";
-import { LuInfo } from "react-icons/lu";
+import { PiPackage } from "react-icons/pi";
 import { Avatar, Chip } from "@heroui/react";
 import { cn } from "@heroui/react";
 import { UserType } from "@/types";
@@ -93,6 +91,11 @@ const mainNavItems: NavItem[] = [
     title: "Storage",
     href: "/admin/storage",
     icon: LuFolderKanban,
+  },
+  {
+    title: "Dropbox",
+    href: "/admin/dropbox",
+    icon: PiPackage,
   },
   {
     title: "Testimonials",
