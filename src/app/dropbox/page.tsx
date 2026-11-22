@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const generateMetadata = () => {
   return metatag({
-    title: "Encrypted Drop",
+    title: "Dropbox",
     description: "End-to-end encrypted drop box.",
     robots: "noindex, nofollow",
   });

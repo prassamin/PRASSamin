@@ -4,7 +4,7 @@ import { Link } from "@/components/link";
 import { motion, type Variants } from "framer-motion";
 import { LuLink as LinkIcon } from "react-icons/lu";
 import { FaGithub } from "react-icons/fa6";
-import { ShiningText } from "./shining-text";
+import { ShiningText } from "../../../../components/shining-text";
 import type { QueryProjects } from "@/lib/get-projects";
 import { getStack } from "@/lib/stacks";
 
