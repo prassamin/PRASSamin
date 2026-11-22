@@ -210,3 +210,18 @@ model Drop {
   @@index([createdAt])
   @@map("drops")
 }
+
+model DropShare {
+  id            String    @id @default(cuid())
+  dropId        String    @map("drop_id")
+  encryptedData String    @db.Text @map("encrypted_data")
+  encryptedKey  String?   @db.Text @map("encrypted_key")
+  burnAfterRead Boolean   @default(false) @map("burn_after_read")
+  burnTokenHash String?   @map("burn_token_hash")
+  expiresAt     DateTime? @map("expires_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([dropId])
+  @@index([expiresAt])
+  @@map("drop_shares")
+}
