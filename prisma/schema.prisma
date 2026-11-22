@@ -187,3 +187,26 @@ model Draft {
   @@index([type, status])
   @@map("drafts")
 }
+
+model DropVault {
+  id            String   @id @default("default")
+  vaultMetadata Json     @map("vault_metadata")
+  authHash      String   @map("auth_hash")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("drop_vaults")
+}
+
+model Drop {
+  id            String   @id @default(cuid())
+  encryptedMeta String   @db.Text @map("encrypted_meta")
+  hasFile       Boolean  @default(false) @map("has_file")
+  filePublicId  String?  @map("file_public_id")
+  fileUrl       String?  @map("file_url")
+  fileBytes     Int?     @map("file_bytes")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("drops")
+}
