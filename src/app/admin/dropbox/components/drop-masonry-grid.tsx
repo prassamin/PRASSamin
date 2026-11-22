@@ -12,6 +12,7 @@ import {
   LuFileText,
   LuImage,
   LuLink,
+  LuShare2,
   LuShieldCheck,
   LuTrash2,
   LuVideo,
@@ -39,6 +40,7 @@ interface DropMasonryGridProps {
   onPreviewText: (state: DropPreviewState) => void;
   onDownloadFile: (item: DecryptedDropItem) => void;
   onCopyText: (id: string, value: string) => void;
+  onShareDrop: (item: DecryptedDropItem) => void;
   onDeleteDrop: (item: DecryptedDropItem) => void;
 }
 
@@ -50,6 +52,7 @@ export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
   onPreviewText,
   onDownloadFile,
   onCopyText,
+  onShareDrop,
   onDeleteDrop,
 }) => {
   if (items.length === 0) {
@@ -304,6 +307,18 @@ export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
                     className="p-1.5 rounded-lg text-accent hover:bg-accent/15 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <LuDownload className="w-3.5 h-3.5" />
+                  </button>
+                )}
+
+                {meta && (
+                  <button
+                    type="button"
+                    title="Share"
+                    onClick={() => onShareDrop(item)}
+                    aria-label="Share drop"
+                    className="p-1.5 rounded-lg text-neutral-400 hover:text-accent hover:bg-accent/15 transition-colors cursor-pointer"
+                  >
+                    <LuShare2 className="w-3.5 h-3.5" />
                   </button>
                 )}
 

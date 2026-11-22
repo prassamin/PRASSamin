@@ -6,6 +6,9 @@ import {
   generateRandomKey,
   exportKey,
   importKey,
+  encrypt,
+  decrypt,
+  randomBytes,
 } from "@redenv/e2ee";
 
 /**
@@ -199,4 +202,78 @@ export async function decryptDropChunks(
     plainParts.push(plain);
   }
   return new Blob(plainParts, { type: mimeType });
+}
+
+export interface DropSharePayload {
+  kind: "text" | "link" | "file" | "image";
+  title?: string;
+  note?: string;
+  text?: string;
+  fileName?: string;
+  mimeType?: string;
+  fileSize?: number;
+  fileKeyHex?: string;
+  fileUrl?: string;
+  chunks?: DropFileChunk[];
+  thumbDataUrl?: string;
+  /** Embedded inside ciphertext so only a verified decryptor can confirm burn. */
+  burnToken?: string;
+  createdAt: string;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * Encrypt a drop payload with a fresh ephemeral 256-bit share key.
+ * The key is returned as hex to place strictly in the URL `#fragment`.
+ */
+export async function createDropShareEnvelope(
+  payload: Omit<DropSharePayload, "burnToken">,
+  burnAfterRead: boolean,
+): Promise<{
+  encryptedData: string;
+  shareKeyHex: string;
+  burnTokenHash?: string;
+}> {
+  const shareKey = await generateRandomKey();
+  const shareKeyHex = await exportKey(shareKey);
+
+  let burnToken: string | undefined;
+  let burnTokenHash: string | undefined;
+
+  if (burnAfterRead) {
+    const tokenBytes = randomBytes(32);
+    burnToken = Array.from(tokenBytes)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    burnTokenHash = await sha256Hex(burnToken);
+  }
+
+  const fullPayload: DropSharePayload = {
+    ...payload,
+    ...(burnToken ? { burnToken } : {}),
+  };
+
+  const encryptedData = await encrypt(JSON.stringify(fullPayload), shareKey);
+  return { encryptedData, shareKeyHex, burnTokenHash };
+}
+
+/**
+ * Decrypt a share envelope using the hex key extracted from `window.location.hash`.
+ */
+export async function decryptDropShareEnvelope(
+  encryptedData: string,
+  shareKeyHex: string,
+): Promise<DropSharePayload> {
+  const shareKey = await importKey(shareKeyHex.trim());
+  const plain = await decrypt(encryptedData, shareKey);
+  return JSON.parse(plain) as DropSharePayload;
 }

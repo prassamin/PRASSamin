@@ -1,9 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createHash, timingSafeEqual } from "node:crypto";
+import jwt from "jsonwebtoken";
 import type { VaultMetadata } from "@redenv/e2ee";
 import { Prisma } from "~/generated/prisma/client";
+import { SESSION_COOKIE_NAME } from "@/config";
+import { AUTH_PUBLIC_KEY } from "@/config/env";
 import { db } from "@/lib/db";
 import { storageServer } from "@/lib/storage/server";
 import { cloudinary } from "@/lib/storage/provider";
@@ -188,5 +192,160 @@ export async function deleteDropAction(
 
   await db.drop.delete({ where: { id } });
   revalidatePath("/admin/dropbox");
+  return { success: true };
+}
+
+export interface DropShareRecord {
+  id: string;
+  dropId: string;
+  encryptedKey: string | null;
+  burnAfterRead: boolean;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+const MAX_SHARE_PAYLOAD_CHARS = 2 * 1024 * 1024;
+const MAX_SHARE_EXPIRY_HOURS = 24 * 365;
+const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/i;
+
+async function requireAdminSession(): Promise<void> {
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  if (!token) {
+    throw new Error("Unauthorized.");
+  }
+  try {
+    jwt.verify(token, AUTH_PUBLIC_KEY);
+  } catch {
+    throw new Error("Unauthorized.");
+  }
+}
+
+export async function createDropShareAction(params: {
+  dropId: string;
+  encryptedData: string;
+  encryptedKey?: string;
+  burnAfterRead: boolean;
+  burnTokenHash?: string;
+  expiresInHours: number | null;
+}): Promise<{ id: string; expiresAt: string | null }> {
+  await requireAdminSession();
+
+  const {
+    dropId,
+    encryptedData,
+    encryptedKey,
+    burnAfterRead,
+    burnTokenHash,
+    expiresInHours,
+  } = params;
+
+  if (!dropId || typeof dropId !== "string") {
+    throw new Error("Valid drop ID is required.");
+  }
+  if (
+    !encryptedData ||
+    typeof encryptedData !== "string" ||
+    encryptedData.length > MAX_SHARE_PAYLOAD_CHARS
+  ) {
+    throw new Error("Valid encrypted share payload is required.");
+  }
+  if (
+    burnAfterRead &&
+    (!burnTokenHash ||
+      typeof burnTokenHash !== "string" ||
+      !SHA256_HEX_REGEX.test(burnTokenHash))
+  ) {
+    throw new Error("Valid burn token hash is required for burn-after-read shares.");
+  }
+
+  const dropExists = await db.drop.findUnique({
+    where: { id: dropId },
+    select: { id: true },
+  });
+  if (!dropExists) {
+    throw new Error("Drop not found.");
+  }
+
+  let expiresAt: Date | null = null;
+  if (expiresInHours !== null && expiresInHours !== undefined) {
+    if (
+      typeof expiresInHours !== "number" ||
+      !Number.isFinite(expiresInHours) ||
+      expiresInHours <= 0 ||
+      expiresInHours > MAX_SHARE_EXPIRY_HOURS
+    ) {
+      throw new Error("Invalid expiry duration.");
+    }
+    expiresAt = new Date(Date.now() + expiresInHours * 60 * 60 * 1000);
+  }
+
+  const created = await db.dropShare.create({
+    data: {
+      dropId,
+      encryptedData,
+      encryptedKey: encryptedKey || null,
+      burnAfterRead: Boolean(burnAfterRead),
+      burnTokenHash: burnAfterRead ? burnTokenHash! : null,
+      expiresAt,
+    },
+    select: { id: true, expiresAt: true },
+  });
+
+  return {
+    id: created.id,
+    expiresAt: created.expiresAt ? created.expiresAt.toISOString() : null,
+  };
+}
+
+export async function listDropSharesAction(
+  dropId: string,
+): Promise<DropShareRecord[]> {
+  await requireAdminSession();
+
+  if (!dropId || typeof dropId !== "string") {
+    return [];
+  }
+
+  const now = new Date();
+  await db.dropShare.deleteMany({
+    where: {
+      dropId,
+      expiresAt: { lte: now },
+    },
+  });
+
+  const rows = await db.dropShare.findMany({
+    where: { dropId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      dropId: true,
+      encryptedKey: true,
+      burnAfterRead: true,
+      expiresAt: true,
+      createdAt: true,
+    },
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    dropId: row.dropId,
+    encryptedKey: row.encryptedKey,
+    burnAfterRead: row.burnAfterRead,
+    expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export async function revokeDropShareAction(
+  shareId: string,
+): Promise<{ success: boolean }> {
+  await requireAdminSession();
+
+  if (!shareId || typeof shareId !== "string") {
+    throw new Error("Valid share ID is required.");
+  }
+
+  await db.dropShare.deleteMany({ where: { id: shareId } });
   return { success: true };
 }

@@ -34,6 +34,7 @@ import { CreateVaultModal } from "./components/create-vault-modal";
 import { DropMasonryGrid } from "./components/drop-masonry-grid";
 import { DropMasonrySkeleton } from "./components/drop-masonry-skeleton";
 import { DropPreviewModal } from "./components/drop-preview-modal";
+import { DropShareModal } from "./components/drop-share-modal";
 
 interface DropsViewProps {
   initialVault: DropVaultRecord | null;
@@ -80,6 +81,7 @@ export const DropsView: React.FC<DropsViewProps> = ({
   const [previewState, setPreviewState] = useState<DropPreviewState | null>(
     null,
   );
+  const [shareItem, setShareItem] = useState<DecryptedDropItem | null>(null);
 
   useEffect(() => {
     setVaultRecord(initialVault);
@@ -528,6 +530,7 @@ export const DropsView: React.FC<DropsViewProps> = ({
           onPreviewText={setPreviewState}
           onDownloadFile={handleDownloadFile}
           onCopyText={handleCopyText}
+          onShareDrop={setShareItem}
           onDeleteDrop={handleDeleteDrop}
         />
       )}
@@ -535,6 +538,12 @@ export const DropsView: React.FC<DropsViewProps> = ({
       <DropPreviewModal
         previewState={previewState}
         onClose={() => setPreviewState(null)}
+      />
+
+      <DropShareModal
+        item={shareItem}
+        vault={unlockedVault}
+        onClose={() => setShareItem(null)}
       />
     </div>
   );
