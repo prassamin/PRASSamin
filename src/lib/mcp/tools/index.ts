@@ -5,6 +5,7 @@ import { EXPERIENCE_TOOLS, handleExperienceTool } from "./experience";
 import { BLOG_TOOLS, handleBlogTool } from "./blog";
 import { PROJECT_TOOLS, handleProjectTool } from "./project";
 import { DRAFT_TOOLS, handleDraftTool } from "./drafts";
+import { STORAGE_TOOLS, handleStorageTool } from "./storage";
 import {
   EDUCATION_DRAFT_STANDARDS,
   EXPERIENCE_DRAFT_STANDARDS,
@@ -46,6 +47,7 @@ export const ALL_MCP_TOOLS: ToolDefinition[] = [
   ...BLOG_TOOLS,
   ...PROJECT_TOOLS,
   ...DRAFT_TOOLS,
+  ...STORAGE_TOOLS,
   ...GUIDELINE_TOOLS,
 ];
 
@@ -150,6 +152,10 @@ export async function dispatchMcpTool(
 
   if (DRAFT_TOOLS.some((t) => t.name === toolName)) {
     return handleDraftTool(toolName, args, auth);
+  }
+
+  if (STORAGE_TOOLS.some((t) => t.name === toolName)) {
+    return handleStorageTool(toolName, args, auth);
   }
 
   return {
