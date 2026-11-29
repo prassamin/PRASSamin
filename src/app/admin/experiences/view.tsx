@@ -178,6 +178,7 @@ export const AdminExpView: React.FC<AdminExpViewProps> = ({
 
     openStudio({
       title: "Review Experience Draft",
+      uploadLocation: "pras/portfolio/experiences",
       documentName: `${currentMeta.role || "Draft"} @ ${currentMeta.company || "Company"}`,
       initialMdx: data.description || "",
       informationSlot: (
@@ -219,6 +220,7 @@ export const AdminExpView: React.FC<AdminExpViewProps> = ({
 
     openStudio({
       title: "Experience Studio",
+      uploadLocation: "pras/portfolio/experiences",
       documentName: "New Position",
       initialMdx: "",
       informationSlot: (
@@ -253,6 +255,7 @@ export const AdminExpView: React.FC<AdminExpViewProps> = ({
 
     openStudio({
       title: "Experience Studio",
+      uploadLocation: "pras/portfolio/experiences",
       documentName: `${exp.role} @ ${exp.company}`,
       initialMdx: exp.description || "",
       informationSlot: (
@@ -366,6 +369,7 @@ export const AdminExpView: React.FC<AdminExpViewProps> = ({
 
     openStudio({
       title: "Review & Edit AI Revision",
+      uploadLocation: "pras/portfolio/experiences",
       documentName: `${currentMeta.role} @ ${currentMeta.company}`,
       initialMdx,
       informationSlot: (

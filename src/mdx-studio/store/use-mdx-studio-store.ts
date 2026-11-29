@@ -28,6 +28,13 @@ function computeFrontmatter(
   })}---`;
 }
 
+function normalizeUploadLocation(loc?: string): string {
+  if (!loc || !loc.trim()) return "pras/portfolio/images";
+  const trimmed = loc.trim().replace(/^\/+|\/+$/g, "");
+  if (trimmed.startsWith("pras/portfolio")) return trimmed;
+  return `pras/portfolio/${trimmed}`;
+}
+
 let currentInsertBlockListener:
   | ((type: MdxBlockType, props?: Record<string, any>) => void)
   | null = null;
@@ -58,6 +65,7 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
   mdx: "",
   isSaving: false,
   frontmatter: "",
+  uploadLocation: "pras/portfolio/images",
   customFrontmatter: null as unknown as any,
   metadata: {},
   includeMetadata: false,
@@ -164,6 +172,7 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
       onMetadataChangeCallback: options.onMetadataChange || null,
       isSaving: false,
       activeTab: options.informationSlot ? "details" : "builder",
+      uploadLocation: normalizeUploadLocation(options.uploadLocation),
     });
   },
 
@@ -181,6 +190,7 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
       onMetadataChangeCallback: null,
       frontmatter: "",
       metadata: {},
+      uploadLocation: "pras/portfolio/images",
     });
     currentInsertBlockListener = null;
     onClose?.();

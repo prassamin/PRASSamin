@@ -9,6 +9,7 @@ import {
   LuX as X,
 } from "react-icons/lu";
 import { ImagePicker } from "@/components/image-picker";
+import { useMdxStudio } from "@/mdx-studio";
 import { MdxUser } from "@/components/mdx/mdx-user";
 
 interface InlineUserBlockEditorProps {
@@ -20,12 +21,14 @@ interface InlineUserBlockEditorProps {
 export const InlineUserBlockEditor: React.FC<InlineUserBlockEditorProps> =
   React.memo(({ props, insideTemplate = false, updateProp }) => {
     const [isImagePickerOpen, setIsImagePickerOpen] = useState(false);
+    const uploadLocation = useMdxStudio((s) => s.uploadLocation);
 
     return (
       <div className="space-y-4">
         <ImagePicker
           isOpen={isImagePickerOpen}
           onClose={() => setIsImagePickerOpen(false)}
+          uploadLocation={uploadLocation}
           onSelectImage={(data) => {
             updateProp("avatar", data.src);
             if (!props.name && data.alt) {

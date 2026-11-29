@@ -128,6 +128,7 @@ export const BlogForm: React.FC<BlogFormProps> = ({
     metadata,
     setMetadata: setStudioMetadata,
     setCustomFrontmatter,
+    uploadLocation,
   } = useMdxStudio();
 
   const [form, setForm] = useState<BlogFormData>(() => ({
@@ -430,6 +431,7 @@ export const BlogForm: React.FC<BlogFormProps> = ({
       <ImagePicker
         isOpen={pickerFor !== null}
         onClose={() => setPickerFor(null)}
+        uploadLocation={uploadLocation || "pras/portfolio/blogs"}
         currentSrc={pickerFor ? form[pickerFor] : undefined}
         onSelectImage={({ src }) => {
           if (pickerFor) {

@@ -166,6 +166,7 @@ export const AdminEduView: React.FC<AdminEduViewProps> = ({
 
     openStudio({
       title: "Review Education Draft",
+      uploadLocation: "pras/portfolio/educations",
       documentName: currentMeta.degree || "Draft Review",
       initialMdx: data.description || "",
       informationSlot: (
@@ -205,6 +206,7 @@ export const AdminEduView: React.FC<AdminEduViewProps> = ({
 
     openStudio({
       title: "Education Studio",
+      uploadLocation: "pras/portfolio/educations",
       documentName: "New Credential",
       initialMdx: "",
       informationSlot: (
@@ -237,6 +239,7 @@ export const AdminEduView: React.FC<AdminEduViewProps> = ({
 
     openStudio({
       title: "Education Studio",
+      uploadLocation: "pras/portfolio/educations",
       documentName: edu.degree,
       initialMdx: edu.description || "",
       informationSlot: (
@@ -340,6 +343,7 @@ export const AdminEduView: React.FC<AdminEduViewProps> = ({
 
     openStudio({
       title: "Review & Edit AI Revision",
+      uploadLocation: "pras/portfolio/educations",
       documentName: currentMeta.degree,
       initialMdx,
       informationSlot: (

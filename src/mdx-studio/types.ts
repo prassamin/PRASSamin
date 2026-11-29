@@ -54,6 +54,12 @@ export interface OpenStudioOptions {
    * Called when user saves from the studio header or via controller.save().
    * Receives the compiled MDX string.
    */
+  /**
+   * Target storage folder where media uploaded in this studio session will be stored.
+   * Can be a full path ('pras/portfolio/blogs') or shorthand ('blogs').
+   * @default "pras/portfolio/images"
+   */
+  uploadLocation?: string;
   onSave: (compiledMdx: string) => Promise<void> | void;
   onClose?: () => void;
 }
@@ -72,6 +78,8 @@ export interface MdxStudioContextValue {
   save: () => Promise<void>;
   closeStudio: () => void;
   openStudio: (options: OpenStudioOptions) => void;
+  /** Current storage upload folder (e.g. 'pras/portfolio/blogs' or 'pras/portfolio/images'). */
+  uploadLocation: string;
   /** Custom save button slot (node or controller function) or null for default. */
   saveButton: React.ReactNode | ((controller: MdxStudioContextValue) => React.ReactNode) | null;
   /**

@@ -174,6 +174,7 @@ export const BlogsView: React.FC<BlogsViewProps> = ({
 
     openStudio({
       title: "Blog Studio",
+      uploadLocation: "pras/portfolio/blogs",
       documentName:
         pendingOpen.kind === "edit" && initialMeta.title
           ? initialMeta.title

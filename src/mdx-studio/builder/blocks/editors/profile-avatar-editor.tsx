@@ -72,6 +72,7 @@ import { createBlock, extractTemplateVariables } from "../../compiler";
 import { cn } from "@heroui/react";
 import { DropIndicator } from "../../components/drop-indicator";
 import { ImagePicker } from "@/components/image-picker";
+import { useMdxStudio } from "@/mdx-studio";
 import { InlineTooltipField } from "../../components/inline-tooltip-field";
 import { Input } from "@heroui/react";
 import { MdxChip } from "@/mdx-components";
@@ -91,12 +92,14 @@ interface BlockEditorProps {
 export const ProfileBlockEditor: React.FC<BlockEditorProps> = React.memo(({ props, updateProp }) => {
   const [isImagePickerOpen, setIsImagePickerOpen] = useState(false);
   const [selectedAvatarIdx, setSelectedAvatarIdx] = useState<number | null>(null);
+  const uploadLocation = useMdxStudio((s) => s.uploadLocation);
   return (
           <div className="space-y-4">
             {/* Modal Image Picker */}
             <ImagePicker
               isOpen={isImagePickerOpen && selectedAvatarIdx === null}
               onClose={() => setIsImagePickerOpen(false)}
+              uploadLocation={uploadLocation}
               onSelectImage={(data) => {
                 updateProp({
                   ...props,
@@ -211,6 +214,7 @@ ProfileBlockEditor.displayName = "ProfileBlockEditor";
 export const AvatarGroupBlockEditor: React.FC<BlockEditorProps> = React.memo(({ props, updateProp }) => {
   const [isImagePickerOpen, setIsImagePickerOpen] = useState(false);
   const [selectedAvatarIdx, setSelectedAvatarIdx] = useState<number | null>(null);
+  const uploadLocation = useMdxStudio((s) => s.uploadLocation);
             const avatarItems: Array<{
               name?: string;
               src?: string;
@@ -254,6 +258,7 @@ export const AvatarGroupBlockEditor: React.FC<BlockEditorProps> = React.memo(({ 
                     setIsImagePickerOpen(false);
                     setSelectedAvatarIdx(null);
                   }}
+                  uploadLocation={uploadLocation}
                   onSelectImage={(data) => {
                     if (selectedAvatarIdx !== null) {
                       const next = [...avatarItems];

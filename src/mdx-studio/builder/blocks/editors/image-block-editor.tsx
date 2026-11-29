@@ -72,6 +72,7 @@ import { createBlock, extractTemplateVariables } from "../../compiler";
 import { cn } from "@heroui/react";
 import { DropIndicator } from "../../components/drop-indicator";
 import { ImagePicker } from "@/components/image-picker";
+import { useMdxStudio } from "@/mdx-studio";
 import { InlineTooltipField } from "../../components/inline-tooltip-field";
 import { Input } from "@heroui/react";
 import { MdxChip } from "@/mdx-components";
@@ -90,12 +91,14 @@ interface ImageBlockEditorProps {
 
 export const ImageBlockEditor: React.FC<ImageBlockEditorProps> = React.memo(({ props, updateProp }) => {
   const [isImagePickerOpen, setIsImagePickerOpen] = useState(false);
+  const uploadLocation = useMdxStudio((s) => s.uploadLocation);
   return (
           <div className="space-y-3">
             {/* Modal Image Picker */}
             <ImagePicker
               isOpen={isImagePickerOpen}
               onClose={() => setIsImagePickerOpen(false)}
+              uploadLocation={uploadLocation}
               onSelectImage={(data) => {
                 updateProp({
                   ...props,

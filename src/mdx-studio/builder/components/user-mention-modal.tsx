@@ -11,6 +11,7 @@ import {
   LuUsers,
 } from "react-icons/lu";
 import { ImagePicker } from "@/components/image-picker";
+import { useMdxStudio } from "@/mdx-studio";
 import { MdxUser } from "@/components/mdx/mdx-user";
 import { useUserMention } from "./user-mention-context";
 import { UserMentionData } from "./user-mention-utils";
@@ -26,6 +27,7 @@ const inputCls =
 
 export const UserMentionModal: React.FC = () => {
   const { isOpen, target, closeMentionPicker, insertMention } = useUserMention();
+  const uploadLocation = useMdxStudio((s) => s.uploadLocation);
   const [form, setForm] = useState<UserMentionData>(EMPTY);
   const [candidates, setCandidates] = useState<MentionCandidate[]>(
     candidatesCache ?? [],
@@ -285,6 +287,7 @@ export const UserMentionModal: React.FC = () => {
       <ImagePicker
         isOpen={isImagePickerOpen}
         onClose={() => setIsImagePickerOpen(false)}
+        uploadLocation={uploadLocation}
         onSelectImage={(data) => {
           set("avatar", data.src);
           setIsImagePickerOpen(false);

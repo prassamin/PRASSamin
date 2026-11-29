@@ -243,6 +243,7 @@ export function TestimonialsView({ testimonials = [] }: TestimonialsViewProps) {
 
       openStudio({
         title: "Testimonial Studio",
+        uploadLocation: "pras/portfolio/testimonials",
         documentName: "New Testimonial",
         initialMdx: "",
         informationSlot: (
@@ -272,6 +273,7 @@ export function TestimonialsView({ testimonials = [] }: TestimonialsViewProps) {
 
       openStudio({
         title: "Testimonial Studio",
+        uploadLocation: "pras/portfolio/testimonials",
         documentName: item.name,
         initialMdx: item.quote || "",
         informationSlot: (

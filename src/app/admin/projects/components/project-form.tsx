@@ -34,6 +34,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({
     metadata,
     setMetadata: setStudioMetadata,
     setCustomFrontmatter,
+    uploadLocation,
   } = useMdxStudio();
 
   const [form, setForm] = useState<ProjectFormData>(() => ({
@@ -296,6 +297,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({
               label="Thumbnail"
               hint="Add thumbnail"
               recommended="Recommended size 16:9"
+              uploadLocation={uploadLocation || "pras/portfolio/projects"}
               value={form.thumbnail}
               onChange={(src) => updateField("thumbnail", src)}
             />
@@ -303,6 +305,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({
               label="Banner"
               hint="Add banner"
               recommended="Recommended size 3:1"
+              uploadLocation={uploadLocation || "pras/portfolio/projects"}
               value={form.banner}
               onChange={(src) => updateField("banner", src)}
             />

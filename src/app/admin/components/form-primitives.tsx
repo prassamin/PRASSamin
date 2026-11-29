@@ -421,6 +421,7 @@ export const ImageSelectField: React.FC<{
   aspect?: string;
   value: string;
   onChange: (src: string) => void;
+  uploadLocation?: string;
 }> = ({
   label,
   hint,
@@ -428,6 +429,7 @@ export const ImageSelectField: React.FC<{
   aspect = "aspect-video",
   value,
   onChange,
+  uploadLocation,
 }) => {
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -484,6 +486,7 @@ export const ImageSelectField: React.FC<{
       <ImagePicker
         isOpen={pickerOpen}
         onClose={() => setPickerOpen(false)}
+        uploadLocation={uploadLocation}
         currentSrc={value || undefined}
         onSelectImage={({ src }) => onChange(src)}
       />

@@ -72,6 +72,7 @@ import { createBlock, extractTemplateVariables } from "../../compiler";
 import { cn } from "@heroui/react";
 import { DropIndicator } from "../../components/drop-indicator";
 import { ImagePicker } from "@/components/image-picker";
+import { useMdxStudio } from "@/mdx-studio";
 import { InlineTooltipField } from "../../components/inline-tooltip-field";
 import { Input } from "@heroui/react";
 import { MdxChip } from "@/mdx-components";
@@ -147,6 +148,7 @@ BannerBlockEditor.displayName = "BannerBlockEditor";
 export const BlockquoteBlockEditor: React.FC<BlockEditorProps> = React.memo(({ props, updateProp }) => {
   const [isImagePickerOpen, setIsImagePickerOpen] = useState(false);
   const [selectedAvatarIdx, setSelectedAvatarIdx] = useState<number | null>(null);
+  const uploadLocation = useMdxStudio((s) => s.uploadLocation);
   return (
           <div className="space-y-4">
             {/* Modal Image Picker for Author Avatar */}
@@ -156,6 +158,7 @@ export const BlockquoteBlockEditor: React.FC<BlockEditorProps> = React.memo(({ p
                 setIsImagePickerOpen(false);
                 setSelectedAvatarIdx(null);
               }}
+              uploadLocation={uploadLocation}
               onSelectImage={(data) => {
                 updateProp({
                   ...props,

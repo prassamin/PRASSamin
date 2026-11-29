@@ -7,6 +7,7 @@ import {
   LuUpload as Upload,
   LuRotateCcw as RefreshCw,
   LuLink as LinkIcon,
+  LuFolder as FolderIcon,
 } from "react-icons/lu";
 import { useShortcuts } from "@keybindy/react";
 import { CloudinaryFile } from "@/types";
@@ -43,6 +44,31 @@ interface ImagePickerProps {
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const MAX_IMAGE_DIMENSION = 1920; // longest edge
 const WEBP_QUALITY = 0.82;
+
+function normalizeUploadLocation(loc?: string): string {
+  if (!loc || !loc.trim()) return "pras/portfolio/images";
+  const trimmed = loc.trim().replace(/^\/+|\/+$/g, "");
+  if (trimmed.startsWith("pras/portfolio")) return trimmed;
+  return `pras/portfolio/${trimmed}`;
+}
+
+function getFileFolder(file: CloudinaryFile): string {
+  if (file.asset_folder && file.asset_folder.trim()) {
+    const f = file.asset_folder.trim().replace(/^\/+|\/+$/g, "");
+    return f.startsWith("pras/portfolio") ? f : `pras/portfolio/${f}`;
+  }
+  const parts = file.public_id.split("/");
+  if (parts.length > 1) {
+    parts.pop();
+    return parts.join("/");
+  }
+  return "pras/portfolio/images";
+}
+
+function getDisplayFolder(folder: string): string {
+  const rel = folder.replace(/^pras\/portfolio\/?/, "");
+  return rel || "root";
+}
 
 /**
  * Since images to optimized WebP: downscale the longest edge to
@@ -118,6 +144,13 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
   uploadLocation = "pras/portfolio/images",
   currentSrc,
 }) => {
+  const targetUploadFolder = useMemo(
+    () => normalizeUploadLocation(uploadLocation),
+    [uploadLocation],
+  );
+  const [selectedFilterFolder, setSelectedFilterFolder] =
+    useState<string>(targetUploadFolder);
+
   const [files, setFiles] = useState<CloudinaryFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -159,6 +192,7 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setSelectedFilterFolder(targetUploadFolder);
       fetchAllFiles(false);
       setSelectedUrl(currentSrc || "");
       setCustomUrl("");
@@ -166,7 +200,7 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
       setUploadQueue([]);
       setIsDragging(false);
     }
-  }, [isOpen, currentSrc]);
+  }, [isOpen, targetUploadFolder, currentSrc]);
 
   // Clipboard paste upload support
   useEffect(() => {
@@ -262,7 +296,7 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
               .replace(/[^a-zA-Z0-9_-]/g, "_") || `img_${Date.now()}`;
 
           const result = await storageClient.upload.file(uploadFile, {
-            folder: uploadLocation,
+            folder: targetUploadFolder,
             resourceType: "image",
             allowedCategories: ["image"],
             maxSizeBytes: MAX_FILE_SIZE,
@@ -272,7 +306,7 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
 
           const uploaded = mapUploadResultToCloudinaryFile(
             result,
-            uploadLocation,
+            targetUploadFolder,
             baseName,
           );
 
@@ -290,6 +324,8 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
         setFiles((prev) => [...uploadedItems, ...prev]);
         // Select the latest uploaded file
         setSelectedUrl(uploadedItems[0].secure_url);
+        // Switch filter to the upload folder so the new file is immediately visible
+        setSelectedFilterFolder(targetUploadFolder);
         // Invalidate server cache so other views see it on next fetch
         void invalidateMediaCache();
       }
@@ -310,6 +346,11 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
       setUploading(false);
     }
   };
+
+  const filteredFiles = useMemo(() => {
+    if (selectedFilterFolder === "all") return files;
+    return files.filter((f) => getFileFolder(f) === selectedFilterFolder);
+  }, [files, selectedFilterFolder]);
 
   const selectedFile = useMemo(() => {
     return files.find((f) => f.secure_url === selectedUrl) || null;
@@ -427,11 +468,10 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
                       handleUpload(e.dataTransfer.files);
                     }
                   }}
-                  className={`relative border-2 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center mb-8 hover:bg-accent/10 hover:border-accent/50 transition-all duration-300 group overflow-hidden ${
-                    isDragging
-                      ? "bg-accent/10 border-accent scale-[0.99]"
-                      : "bg-accent/5 border-accent/30"
-                  }`}
+                  className={`relative border-2 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center mb-8 hover:bg-accent/10 hover:border-accent/50 transition-all duration-300 group overflow-hidden ${isDragging
+                    ? "bg-accent/10 border-accent scale-[0.99]"
+                    : "bg-accent/5 border-accent/30"
+                    }`}
                 >
                   <div className="absolute inset-0 bg-linear-to-b from-transparent to-accent/5 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
 
@@ -556,9 +596,31 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
                       content.
                     </p>
                   </div>
+                ) : filteredFiles.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-12 text-center bg-card/40 rounded-2xl border border-dashed border-border/60">
+                    <div className="w-12 h-12 bg-secondary/40 rounded-xl border border-border flex items-center justify-center mb-3 shadow-xs">
+                      <FolderIcon
+                        size={20}
+                        className="text-muted-foreground/60"
+                      />
+                    </div>
+                    <h3 className="text-sm font-semibold text-foreground mb-1">
+                      No images in &ldquo;{getDisplayFolder(selectedFilterFolder)}&rdquo; yet
+                    </h3>
+                    <p className="text-xs text-muted-foreground max-w-64 mb-4">
+                      Drop or browse files above to upload directly to this folder, or view all media.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFilterFolder("all")}
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-secondary hover:bg-secondary/80 text-foreground transition-colors cursor-pointer"
+                    >
+                      Show all media ({files.length})
+                    </button>
+                  </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                    {files.map((file) => {
+                    {filteredFiles.map((file) => {
                       const isSelected = selectedUrl === file.secure_url;
                       const displayName =
                         file.display_name ||
@@ -578,20 +640,18 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
                             contentVisibility: "auto",
                             containIntrinsicSize: "200px",
                           }}
-                          className={`group relative flex flex-col bg-muted rounded-xl overflow-hidden cursor-pointer transition-all duration-300 border border-border/80 hover:border-border ${
-                            isSelected ? "scale-[0.98]" : " hover:shadow-sm"
-                          }`}
+                          className={`group relative flex flex-col bg-muted rounded-xl overflow-hidden cursor-pointer transition-all duration-300 border border-border/80 hover:border-border ${isSelected ? "scale-[0.98]" : " hover:shadow-sm"
+                            }`}
                         >
                           <div className="aspect-square bg-secondary/40 relative overflow-hidden">
                             <img
                               src={file.secure_url}
                               alt={displayName}
                               loading="lazy"
-                              className={`w-full h-full object-cover transition-transform duration-500 ${
-                                isSelected
-                                  ? "scale-105"
-                                  : "group-hover:scale-105"
-                              }`}
+                              className={`w-full h-full object-cover transition-transform duration-500 ${isSelected
+                                ? "scale-105"
+                                : "group-hover:scale-105"
+                                }`}
                             />
 
                             {/* File extension badge */}
@@ -601,18 +661,16 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
 
                             {/* Selection Checkbox overlay */}
                             <div
-                              className={`absolute top-2 left-2 p-1.5 rounded-lg bg-background/50 transition-all duration-200 ${
-                                isSelected
-                                  ? "opacity-100 shadow-sm scale-100"
-                                  : "opacity-0 group-hover:opacity-100 scale-95"
-                              }`}
+                              className={`absolute top-2 left-2 p-1.5 rounded-lg bg-background/50 transition-all duration-200 ${isSelected
+                                ? "opacity-100 shadow-sm scale-100"
+                                : "opacity-0 group-hover:opacity-100 scale-95"
+                                }`}
                             >
                               <div
-                                className={`w-5 h-5 rounded-xl border-[1.5px] flex items-center justify-center transition-colors ${
-                                  isSelected
-                                    ? "bg-accent border-accent"
-                                    : "border-white/90"
-                                }`}
+                                className={`w-5 h-5 rounded-xl border-[1.5px] flex items-center justify-center transition-colors ${isSelected
+                                  ? "bg-accent border-accent"
+                                  : "border-white/90"
+                                  }`}
                               >
                                 {isSelected && (
                                   <svg

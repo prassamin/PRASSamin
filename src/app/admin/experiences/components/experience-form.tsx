@@ -35,7 +35,7 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({
   initialData,
   onChange,
 }) => {
-  const { goToTab } = useMdxStudio();
+  const { goToTab, uploadLocation } = useMdxStudio();
 
   const [form, setForm] = useState<ExperienceFormData>(() => ({
     company: initialData?.company || "",
@@ -240,6 +240,7 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({
       <ImagePicker
         isOpen={isLogoPickerOpen}
         onClose={() => setIsLogoPickerOpen(false)}
+        uploadLocation={uploadLocation || "pras/portfolio/experiences"}
         onSelectImage={(imageData) => {
           updateField("companyLogo", imageData.src);
           setIsLogoPickerOpen(false);

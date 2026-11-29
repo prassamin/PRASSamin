@@ -177,6 +177,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
 
     openStudio({
       title: "Project Studio",
+      uploadLocation: "pras/portfolio/projects",
       documentName:
         pendingOpen.kind === "edit" && initialMeta.title
           ? initialMeta.title
