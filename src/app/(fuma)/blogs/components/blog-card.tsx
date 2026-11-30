@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { LuClock, LuEye } from "react-icons/lu";
 import type { QueryBlogs } from "@/lib/get-blogs";
 

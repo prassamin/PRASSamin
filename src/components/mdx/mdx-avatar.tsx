@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { LuUser } from "react-icons/lu";
 import { cn } from "@heroui/react";
 import { Tooltip } from "../ui/tooltip";
+import { Link } from "../link";
 
 export interface AvatarItem {
   name?: string;
@@ -123,7 +124,7 @@ export const MdxAvatar: React.FC<MdxAvatarProps> = ({
 
   if (href) {
     return (
-      <a
+      <Link
         href={href}
         target="_blank"
         rel="noopener noreferrer"
@@ -131,7 +132,7 @@ export const MdxAvatar: React.FC<MdxAvatarProps> = ({
         className="inline-flex focus:outline-none"
       >
         {content}
-      </a>
+      </Link>
     );
   }
 

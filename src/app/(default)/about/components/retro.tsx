@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { LuEye } from "react-icons/lu";
 import type { QueryBlogs } from "@/lib/get-blogs";
 import { Reveal } from "@/components/reveal";

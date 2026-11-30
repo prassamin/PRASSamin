@@ -3,6 +3,7 @@
 import React from "react";
 import { LuQuote } from "react-icons/lu";
 import { cn } from "@heroui/react";
+import { Link } from "../link";
 
 export interface MdxBlockquoteProps {
   children?: React.ReactNode;
@@ -33,14 +34,14 @@ export const MdxBlockquote: React.FC<MdxBlockquoteProps> = ({
     const isUrl = cite.startsWith("http://") || cite.startsWith("https://");
     if (isUrl) {
       return (
-        <a
+        <Link
           href={cite}
           target="_blank"
           rel="noopener noreferrer"
           className="text-accent/80 hover:text-accent hover:underline transition-colors"
         >
           {author ? ` (${new URL(cite).hostname})` : cite}
-        </a>
+        </Link>
       );
     }
     return <span className="text-neutral-400">, {cite}</span>;
@@ -110,7 +111,7 @@ export const MdxBlockquote: React.FC<MdxBlockquoteProps> = ({
               )}
               {(role || cite) && (
                 <span className="text-neutral-400 text-[11px] ms-1.5">
-                  {role ? `— ${role}` : "—"}
+                  {role ? `- ${role}` : "-"}
                   {renderCite()}
                 </span>
               )}
@@ -149,7 +150,7 @@ export const MdxBlockquote: React.FC<MdxBlockquoteProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             {author && (
               <span className="font-medium text-white tracking-wide">
-                — {author}
+                - {author}
               </span>
             )}
             {(role || cite) && (

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { LuUser, LuExternalLink } from "react-icons/lu";
 import { cn } from "@heroui/react";
+import { Link } from "../link";
 
 export interface MdxProfileProps extends React.HTMLAttributes<HTMLDivElement> {
   src?: string;
@@ -155,14 +156,14 @@ export const MdxProfile: React.FC<MdxProfileProps> = ({
 
   if (href) {
     return (
-      <a
+      <Link
         href={href}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-block not-prose no-underline focus:outline-none"
       >
         {card}
-      </a>
+      </Link>
     );
   }
 

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { LuChevronDown, LuExternalLink } from "react-icons/lu";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@heroui/react";
+import { Link } from "../link";
 
 export interface TypeTableItem {
   type?: string;
@@ -168,7 +169,7 @@ export const MdxTypeTable: React.FC<MdxTypeTableProps> = ({
                               <span className="font-mono text-[#ff9e64] flex items-center gap-1.5">
                                 {item.typeDescription || item.type}
                                 {item.typeDescriptionLink && (
-                                  <a
+                                  <Link
                                     href={item.typeDescriptionLink}
                                     target="_blank"
                                     rel="noopener noreferrer"
@@ -176,7 +177,7 @@ export const MdxTypeTable: React.FC<MdxTypeTableProps> = ({
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <LuExternalLink className="w-3 h-3" />
-                                  </a>
+                                  </Link>
                                 )}
                               </span>
                             </div>

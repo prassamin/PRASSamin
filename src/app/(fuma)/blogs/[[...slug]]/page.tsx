@@ -8,7 +8,7 @@ import { BlogCard } from "@/app/(fuma)/blogs/components/blog-card";
 import { blogMeta } from "~/generated/mdx";
 import { TrackView } from "@/components/track-view";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { LuBookOpen, LuEye } from "react-icons/lu";
 import Footer from "@/components/footer";
 import BlogsView from "../view";
@@ -190,7 +190,7 @@ const BlogPage = async ({ params }: { params: Props }) => {
 
             {/* CHILD 3: Share on Twitter / X Button */}
             <div className="flex items-center">
-              <a
+              <Link
                 className="relative group px-5 py-3 rounded-xl backdrop-blur-sm border border-transparent inline-flex items-center gap-2 mt-4 cursor-pointer bg-neutral-900/40 hover:bg-neutral-900/70 transition text-sm text-neutral-300 gradient-border gb-color-[linear-gradient(to_bottom_right,rgba(23,23,23,70%)_0%,#525252_62%,rgba(23,23,23,70%)_100%)]"
                 href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(`${origin}/blog/${fSlug}`)}&text=${encodeURIComponent(`I just read an article about ${page.data.title}${TWITTER_USERNAME && ` by @${TWITTER_USERNAME}`}.\n\n`)}`}
                 rel="noopener noreferrer"
@@ -203,7 +203,7 @@ const BlogPage = async ({ params }: { params: Props }) => {
                 >
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                 </svg>
-              </a>
+              </Link>
             </div>
 
             {recommendations.length !== 0 && <div className="mt-20">

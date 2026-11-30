@@ -17,6 +17,7 @@ import {
 } from "react-icons/lu";
 import { cn } from "@heroui/react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "@/components/link";
 
 interface ExperienceCardProps {
   experience: ExperienceType;
@@ -126,7 +127,7 @@ export const ExperienceCard: React.FC<ExperienceCardProps> = ({
                 )}
 
                 {experience.companyUrl && (
-                  <a
+                  <Link
                     href={experience.companyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -134,7 +135,7 @@ export const ExperienceCard: React.FC<ExperienceCardProps> = ({
                   >
                     <LuGlobe className="w-3 h-3 shrink-0" />
                     <span>Website</span>
-                  </a>
+                  </Link>
                 )}
               </div>
             </div>

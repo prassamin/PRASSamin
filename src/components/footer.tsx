@@ -138,7 +138,7 @@ export const Footer: React.FC = () => {
             {socialLinks.map((s) => {
               const Icon = s.icon;
               return (
-                <a
+                <Link
                   key={s.label}
                   href={s.href}
                   target="_blank"
@@ -153,7 +153,7 @@ export const Footer: React.FC = () => {
                     <span>{s.username}</span>
                     <ArrowUpRight className="size-3 text-neutral-600 group-hover:text-accent-300 transition-colors" />
                   </span>
-                </a>
+                </Link>
               );
             })}
           </div>

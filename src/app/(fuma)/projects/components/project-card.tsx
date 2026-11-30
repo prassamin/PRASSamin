@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { motion, type Variants } from "framer-motion";
-import { LuArrowRight as ArrowRight, LuLink as LinkIcon } from "react-icons/lu";
+import { LuLink as LinkIcon } from "react-icons/lu";
 import { FaGithub } from "react-icons/fa6";
 import { ShiningText } from "./shining-text";
 import type { QueryProjects } from "@/lib/get-projects";
@@ -166,7 +166,7 @@ export default function ProjectCard({
             variants={cardSectionVariants}
           >
             {project?.live && (
-              <a
+              <Link
                 href={project.live}
                 target="_blank"
                 rel="noreferrer"
@@ -177,10 +177,10 @@ export default function ProjectCard({
                   text="Live Preview"
                   className="text-[14px] sm:text-base"
                 />
-              </a>
+              </Link>
             )}
             {project?.github && (
-              <a
+              <Link
                 href={project.github}
                 target="_blank"
                 rel="noreferrer"
@@ -191,7 +191,7 @@ export default function ProjectCard({
                   text="Source Code"
                   className="text-[14px] sm:text-base"
                 />
-              </a>
+              </Link>
             )}
           </motion.div>
         )}

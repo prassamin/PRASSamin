@@ -6,7 +6,7 @@ import {
   motion,
   useReducedMotion,
 } from "framer-motion";
-import Link from "next/link";
+import { Link } from "@/components/link";
 import {
   type ButtonHTMLAttributes,
   type CSSProperties,
@@ -71,7 +71,7 @@ const REDUCED_TRANSITION = {
 } as const;
 
 function subscribeToMobileQuery(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   const query = window.matchMedia(MOBILE_QUERY);
   query.addEventListener("change", callback);
   return () => query.removeEventListener("change", callback);
@@ -541,25 +541,25 @@ export const AnimatedSidebarMenuSub = forwardRef<
             context.reduce
               ? { opacity: 1 }
               : {
-                  height: "auto",
-                  opacity: 1,
-                  transition: {
-                    height: { duration: 0.28, ease: EASE_OUT },
-                    opacity: { duration: 0.22, ease: EASE_OUT },
-                  },
-                }
+                height: "auto",
+                opacity: 1,
+                transition: {
+                  height: { duration: 0.28, ease: EASE_OUT },
+                  opacity: { duration: 0.22, ease: EASE_OUT },
+                },
+              }
           }
           exit={
             context.reduce
               ? { opacity: 0 }
               : {
-                  height: 0,
-                  opacity: 0,
-                  transition: {
-                    height: { duration: 0.38, ease: EASE_DRAWER },
-                    opacity: { duration: 0.28, ease: EASE_OUT },
-                  },
-                }
+                height: 0,
+                opacity: 0,
+                transition: {
+                  height: { duration: 0.38, ease: EASE_DRAWER },
+                  opacity: { duration: 0.28, ease: EASE_OUT },
+                },
+              }
           }
           className="overflow-hidden"
         >
@@ -571,19 +571,19 @@ export const AnimatedSidebarMenuSub = forwardRef<
               context.reduce
                 ? {}
                 : {
-                    y: 0,
-                    opacity: 1,
-                    transition: { duration: 0.28, ease: EASE_OUT },
-                  }
+                  y: 0,
+                  opacity: 1,
+                  transition: { duration: 0.28, ease: EASE_OUT },
+                }
             }
             exit={
               context.reduce
                 ? {}
                 : {
-                    y: -10,
-                    opacity: 0,
-                    transition: { duration: 0.32, ease: EASE_DRAWER },
-                  }
+                  y: -10,
+                  opacity: 0,
+                  transition: { duration: 0.32, ease: EASE_DRAWER },
+                }
             }
             data-slot="sidebar-menu-sub"
             className={cn(
