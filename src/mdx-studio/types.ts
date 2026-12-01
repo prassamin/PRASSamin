@@ -60,6 +60,26 @@ export interface OpenStudioOptions {
    * @default "pras/portfolio/images"
    */
   uploadLocation?: string;
+  /**
+   * Optional draft ID if this studio session is editing an existing draft.
+   * When present (or once returned by `onSaveDraft`), changes auto-save on an interval.
+   */
+  draftId?: string | null;
+  /**
+   * Auto-save interval in milliseconds when carrying a draft.
+   * @default 5000
+   */
+  draftAutoSaveIntervalMs?: number;
+  /**
+   * Optional handler to save or auto-save the current session as a draft.
+   * Return the draft ID (e.g. when creating a new draft) so subsequent auto-saves
+   * update the same draft record.
+   */
+  onSaveDraft?: (payload: {
+    draftId: string | null;
+    mdx: string;
+    metadata: Record<string, any>;
+  }) => Promise<string | void> | string | void;
   onSave: (compiledMdx: string) => Promise<void> | void;
   onClose?: () => void;
 }
@@ -92,6 +112,22 @@ export interface MdxStudioContextValue {
   setMetadata: React.Dispatch<React.SetStateAction<Record<string, any>>>;
   setCustomFrontmatter: (frontmatter: string | null) => void;
   onMetadataChange?: (metadata: Record<string, any>) => void;
+  /** Active draft ID when editing or after saving as draft. */
+  draftId: string | null;
+  /** Whether draft saving is configured for this studio session. */
+  hasDraftSupport: boolean;
+  /** True while a manual or automatic draft save is in flight. */
+  isSavingDraft: boolean;
+  /** True when content or metadata has changed since the last draft save. */
+  hasUnsavedDraftChanges: boolean;
+  /** Timestamp (ms) of the last successful draft save in this session. */
+  lastDraftSavedAt: number | null;
+  /** Last draft save error message, if any. */
+  draftSaveError: string | null;
+  /** Auto-save interval in milliseconds when carrying a draft. */
+  draftAutoSaveIntervalMs: number;
+  /** Save or update the current session as a draft without closing the studio. */
+  saveDraft: (options?: { silent?: boolean }) => Promise<string | null>;
 }
 
 export interface MdxStudioModalProps {

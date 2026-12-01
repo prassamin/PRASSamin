@@ -15,6 +15,7 @@ import {
   publishBlogDraftAction,
   deleteBlogDraftAction,
 } from "./actions";
+import { saveAdminDraftAction } from "../draft-actions";
 import { BlogCard } from "./components/blog-card";
 import { BlogForm, BlogFormData } from "./components/blog-form";
 import { BlogSaveModal } from "./components/blog-save-modal";
@@ -108,7 +109,14 @@ export const BlogsView: React.FC<BlogsViewProps> = ({
   // slot / save button capture fresh state on every open.
   const [pendingOpen, setPendingOpen] = useState<
     | { kind: "new" }
-    | { kind: "edit"; file: string; meta: BlogFormData; body: string }
+    | {
+        kind: "edit";
+        file: string;
+        meta: BlogFormData;
+        body: string;
+        draftId?: string;
+        targetSlug?: string;
+      }
     | null
   >(null);
 
@@ -175,6 +183,7 @@ export const BlogsView: React.FC<BlogsViewProps> = ({
     openStudio({
       title: "Blog Studio",
       uploadLocation: "pras/portfolio/blogs",
+      draftId: pendingOpen.kind === "edit" ? pendingOpen.draftId ?? null : null,
       documentName:
         pendingOpen.kind === "edit" && initialMeta.title
           ? initialMeta.title
@@ -239,15 +248,32 @@ export const BlogsView: React.FC<BlogsViewProps> = ({
           />
         );
       },
-      informationSlot: (
+      informationSlot: (controller) => (
         <BlogForm
           initialData={initialMeta}
           onChange={(next) => {
             metaRef.current = next;
             setMeta(next);
+            controller.setMetadata(next);
           }}
         />
       ),
+      onSaveDraft: async ({ draftId: activeDraftId, mdx: body }) => {
+        const metaPayload = buildMeta();
+        const res = await saveAdminDraftAction({
+          draftId: activeDraftId,
+          type: "blog",
+          data: {
+            ...metaPayload,
+            slug: slugify(metaPayload.title || "") || baseName,
+            ...(pendingOpen.kind === "edit" && pendingOpen.targetSlug
+              ? { targetSlug: pendingOpen.targetSlug }
+              : {}),
+            content: body,
+          },
+        });
+        return res.id;
+      },
       onSave: async () => { },
     });
 
@@ -288,7 +314,13 @@ export const BlogsView: React.FC<BlogsViewProps> = ({
     };
 
     onLoading?.(false);
-    setPendingOpen({ kind: "edit", file, meta: editMeta, body: parsed.content });
+    setPendingOpen({
+      kind: "edit",
+      file,
+      meta: editMeta,
+      body: parsed.content,
+      targetSlug: blog.slug,
+    });
   };
 
   const handleReviewRevision = async (blog: QueryBlogs["blogs"][number]) => {
@@ -386,6 +418,8 @@ export const BlogsView: React.FC<BlogsViewProps> = ({
       file: `${data.slug || "blog-draft"}.mdx`,
       meta: draftMeta,
       body: data.content || "",
+      draftId: draft.id,
+      targetSlug: data.targetSlug,
     });
   };
 

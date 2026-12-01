@@ -16,6 +16,7 @@ import {
   deleteEducationAction,
   deleteEducationDraftAction,
 } from "./actions";
+import { saveAdminDraftAction } from "../draft-actions";
 import {
   RevisionDiffModal,
   DiffMetadataProperty,
@@ -167,16 +168,34 @@ export const AdminEduView: React.FC<AdminEduViewProps> = ({
     openStudio({
       title: "Review Education Draft",
       uploadLocation: "pras/portfolio/educations",
+      draftId: draft.id,
       documentName: currentMeta.degree || "Draft Review",
       initialMdx: data.description || "",
-      informationSlot: (
+      informationSlot: (controller) => (
         <EducationForm
           initialData={currentMeta}
           onChange={(next) => {
             currentMeta = next;
+            controller.setMetadata(next);
           }}
         />
       ),
+      onSaveDraft: async ({ draftId: activeDraftId, mdx }) => {
+        const res = await saveAdminDraftAction({
+          draftId: activeDraftId,
+          type: "education",
+          data: {
+            ...(typeof data.targetId === "number" ? { targetId: data.targetId } : {}),
+            school: currentMeta.school,
+            degree: currentMeta.degree,
+            field: currentMeta.field,
+            start: currentMeta.start,
+            end: currentMeta.isCurrent ? "Present" : currentMeta.end,
+            description: mdx,
+          },
+        });
+        return res.id;
+      },
       onSave: async (compiledMdx) => {
         await handleSave(null, currentMeta, compiledMdx, draft.id);
       },
@@ -209,14 +228,30 @@ export const AdminEduView: React.FC<AdminEduViewProps> = ({
       uploadLocation: "pras/portfolio/educations",
       documentName: "New Credential",
       initialMdx: "",
-      informationSlot: (
+      informationSlot: (controller) => (
         <EducationForm
           initialData={currentMeta}
           onChange={(next) => {
             currentMeta = next;
+            controller.setMetadata(next);
           }}
         />
       ),
+      onSaveDraft: async ({ draftId: activeDraftId, mdx }) => {
+        const res = await saveAdminDraftAction({
+          draftId: activeDraftId,
+          type: "education",
+          data: {
+            school: currentMeta.school,
+            degree: currentMeta.degree,
+            field: currentMeta.field,
+            start: currentMeta.start,
+            end: currentMeta.isCurrent ? "Present" : currentMeta.end,
+            description: mdx,
+          },
+        });
+        return res.id;
+      },
       onSave: async (compiledMdx) => {
         await handleSave(null, currentMeta, compiledMdx);
       },
@@ -242,14 +277,31 @@ export const AdminEduView: React.FC<AdminEduViewProps> = ({
       uploadLocation: "pras/portfolio/educations",
       documentName: edu.degree,
       initialMdx: edu.description || "",
-      informationSlot: (
+      informationSlot: (controller) => (
         <EducationForm
           initialData={currentMeta}
           onChange={(next) => {
             currentMeta = next;
+            controller.setMetadata(next);
           }}
         />
       ),
+      onSaveDraft: async ({ draftId: activeDraftId, mdx }) => {
+        const res = await saveAdminDraftAction({
+          draftId: activeDraftId,
+          type: "education",
+          data: {
+            targetId: edu.id,
+            school: currentMeta.school,
+            degree: currentMeta.degree,
+            field: currentMeta.field,
+            start: currentMeta.start,
+            end: currentMeta.isCurrent ? "Present" : currentMeta.end,
+            description: mdx,
+          },
+        });
+        return res.id;
+      },
       onSave: async (compiledMdx) => {
         await handleSave(edu.id, currentMeta, compiledMdx);
       },

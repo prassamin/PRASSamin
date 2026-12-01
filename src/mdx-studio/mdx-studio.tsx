@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { StudioHeader } from "./components/studio-header";
 import { MdxBuilder } from "./builder";
 import { useMdxStudio } from "./mdx-studio-context";
+import { useMdxStudioStore } from "./store/use-mdx-studio-store";
 import { MdxStudioModalProps } from "./types";
 import { MdxBlockType } from "./builder/types";
 import { cn } from "@heroui/react";
@@ -55,6 +56,9 @@ export const MdxStudioModal: React.FC<Partial<MdxStudioModalProps>> = ({
     save,
     closeStudio,
     frontmatter,
+    draftId,
+    hasDraftSupport,
+    draftAutoSaveIntervalMs,
     informationSlot: storeInformationSlot,
     registerInsertBlockListener,
   } = studio as any;
@@ -86,6 +90,26 @@ export const MdxStudioModal: React.FC<Partial<MdxStudioModalProps>> = ({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, save, closeStudio]);
+
+  // Auto-save draft to DB on an interval when carrying an active draft
+  useEffect(() => {
+    if (!isOpen || !draftId || !hasDraftSupport) return;
+
+    const intervalMs = Math.max(1500, draftAutoSaveIntervalMs || 5000);
+    const interval = setInterval(() => {
+      const state = useMdxStudioStore.getState();
+      if (
+        state.draftId &&
+        state.hasUnsavedDraftChanges &&
+        !state.isSavingDraft &&
+        !state.isSaving
+      ) {
+        void state.saveDraft({ silent: true });
+      }
+    }, intervalMs);
+
+    return () => clearInterval(interval);
+  }, [isOpen, draftId, hasDraftSupport, draftAutoSaveIntervalMs]);
 
   const currentDocLabel = documentName || title;
 

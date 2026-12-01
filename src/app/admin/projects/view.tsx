@@ -15,6 +15,7 @@ import {
   publishProjectDraftAction,
   deleteProjectDraftAction,
 } from "./actions";
+import { saveAdminDraftAction } from "../draft-actions";
 import { ProjectCard } from "./components/project-card";
 import { ProjectForm, ProjectFormData } from "./components/project-form";
 import { BlogSaveModal } from "../blogs/components/blog-save-modal";
@@ -110,7 +111,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
 
   const [pendingOpen, setPendingOpen] = useState<
     | { kind: "new" }
-    | { kind: "edit"; file: string; meta: ProjectFormData; body: string }
+    | {
+        kind: "edit";
+        file: string;
+        meta: ProjectFormData;
+        body: string;
+        draftId?: string;
+        targetSlug?: string;
+      }
     | null
   >(null);
 
@@ -178,6 +186,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     openStudio({
       title: "Project Studio",
       uploadLocation: "pras/portfolio/projects",
+      draftId: pendingOpen.kind === "edit" ? pendingOpen.draftId ?? null : null,
       documentName:
         pendingOpen.kind === "edit" && initialMeta.title
           ? initialMeta.title
@@ -251,15 +260,32 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           />
         );
       },
-      informationSlot: (
+      informationSlot: (controller) => (
         <ProjectForm
           initialData={initialMeta}
           onChange={(next) => {
             metaRef.current = next;
             setMeta(next);
+            controller.setMetadata(next);
           }}
         />
       ),
+      onSaveDraft: async ({ draftId: activeDraftId, mdx: body }) => {
+        const metaPayload = buildMeta();
+        const res = await saveAdminDraftAction({
+          draftId: activeDraftId,
+          type: "project",
+          data: {
+            ...metaPayload,
+            slug: slugify(metaPayload.title || "") || baseName,
+            ...(pendingOpen.kind === "edit" && pendingOpen.targetSlug
+              ? { targetSlug: pendingOpen.targetSlug }
+              : {}),
+            content: body,
+          },
+        });
+        return res.id;
+      },
       onSave: async () => { },
     });
 
@@ -319,6 +345,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       file,
       meta: editMeta,
       body: parsed.content,
+      targetSlug: project.slug,
     });
   };
 
@@ -340,6 +367,8 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       file: `${data.slug || "project-draft"}.mdx`,
       meta: draftMeta,
       body: data.content || "",
+      draftId: draft.id,
+      targetSlug: data.targetSlug,
     });
   };
 

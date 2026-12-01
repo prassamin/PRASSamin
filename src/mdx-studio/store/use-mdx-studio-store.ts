@@ -46,6 +46,13 @@ export interface MdxStudioStoreState extends MdxStudioContextValue {
     | null;
   includeMetadata: boolean;
   onSaveCallback: ((mdx: string) => Promise<void> | void) | null;
+  onSaveDraftCallback:
+    | ((payload: {
+        draftId: string | null;
+        mdx: string;
+        metadata: Record<string, any>;
+      }) => Promise<string | void> | string | void)
+    | null;
   onCloseCallback: (() => void) | null;
   getMetadataCallback: (() => Record<string, any>) | null;
   onMetadataChangeCallback: ((metadata: Record<string, any>) => void) | null;
@@ -69,14 +76,26 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
   customFrontmatter: null as unknown as any,
   metadata: {},
   includeMetadata: false,
+  draftId: null,
+  hasDraftSupport: false,
+  isSavingDraft: false,
+  hasUnsavedDraftChanges: false,
+  lastDraftSavedAt: null,
+  draftSaveError: null,
+  draftAutoSaveIntervalMs: 5000,
   onSaveCallback: null,
+  onSaveDraftCallback: null,
   onCloseCallback: null,
   getMetadataCallback: null,
   onMetadataChangeCallback: null,
 
   setMdx: (mdx: string) => {
-    if (get().mdx === mdx) return;
-    set({ mdx });
+    const state = get();
+    if (state.mdx === mdx) return;
+    set({
+      mdx,
+      ...(state.hasDraftSupport ? { hasUnsavedDraftChanges: true } : {}),
+    });
   },
 
   goToTab: (tab: StudioTab) => {
@@ -84,8 +103,10 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
   },
 
   setFrontmatter: (fm: string) => {
+    const state = get();
     set({
       frontmatter: fm,
+      ...(state.hasDraftSupport ? { hasUnsavedDraftChanges: true } : {}),
     });
   },
 
@@ -98,6 +119,7 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
         state.metadata,
         state.getMetadataCallback,
       ),
+      ...(state.hasDraftSupport ? { hasUnsavedDraftChanges: true } : {}),
     });
   },
 
@@ -119,6 +141,7 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
         nextMeta,
         state.getMetadataCallback,
       ),
+      ...(state.hasDraftSupport ? { hasUnsavedDraftChanges: true } : {}),
     });
   },
 
@@ -126,6 +149,7 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
     const state = get();
     set({
       metadata: meta,
+      ...(state.hasDraftSupport ? { hasUnsavedDraftChanges: true } : {}),
     });
     state.onMetadataChangeCallback?.(meta);
   },
@@ -161,33 +185,127 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
           ? options.saveButton
           : null,
       onSaveCallback: options.onSave,
+      onSaveDraftCallback: options.onSaveDraft || null,
       onCloseCallback: options.onClose || null,
       getMetadataCallback: getMeta,
       onMetadataChangeCallback: options.onMetadataChange || null,
       isSaving: false,
+      draftId: options.draftId ?? null,
+      hasDraftSupport: Boolean(options.onSaveDraft),
+      isSavingDraft: false,
+      hasUnsavedDraftChanges: false,
+      lastDraftSavedAt: null,
+      draftSaveError: null,
+      draftAutoSaveIntervalMs: options.draftAutoSaveIntervalMs ?? 5000,
       activeTab: options.informationSlot ? "details" : "builder",
       uploadLocation: normalizeUploadLocation(options.uploadLocation),
     });
   },
 
   closeStudio: () => {
-    const onClose = get().onCloseCallback;
+    const state = get();
+    const onClose = state.onCloseCallback;
+
+    if (
+      state.draftId &&
+      state.hasUnsavedDraftChanges &&
+      state.onSaveDraftCallback &&
+      !state.isSavingDraft
+    ) {
+      const latestMeta = state.getMetadataCallback
+        ? state.getMetadataCallback()
+        : state.metadata;
+      void Promise.resolve(
+        state.onSaveDraftCallback({
+          draftId: state.draftId,
+          mdx: state.mdx,
+          metadata: latestMeta,
+        }),
+      ).catch((err) => {
+        console.error("Failed to flush draft on close:", err);
+      });
+    }
+
     set({
       isOpen: false,
       informationSlot: null,
       hasInformationTab: false,
       saveButton: null,
       onSaveCallback: null,
+      onSaveDraftCallback: null,
       onCloseCallback: null,
       includeMetadata: false,
       getMetadataCallback: null,
       onMetadataChangeCallback: null,
       frontmatter: "",
       metadata: {},
+      draftId: null,
+      hasDraftSupport: false,
+      isSavingDraft: false,
+      hasUnsavedDraftChanges: false,
+      lastDraftSavedAt: null,
+      draftSaveError: null,
+      draftAutoSaveIntervalMs: 5000,
       uploadLocation: "pras/portfolio/images",
     });
     currentInsertBlockListener = null;
     onClose?.();
+  },
+
+  saveDraft: async (options?: { silent?: boolean }) => {
+    const state = get();
+    if (!state.onSaveDraftCallback || state.isSavingDraft) {
+      return state.draftId;
+    }
+
+    const snapshotMdx = state.mdx;
+    const snapshotMetaRef = state.metadata;
+    const latestMeta = state.getMetadataCallback
+      ? state.getMetadataCallback()
+      : state.metadata;
+
+    set({ isSavingDraft: true, draftSaveError: null });
+    try {
+      const result = await state.onSaveDraftCallback({
+        draftId: state.draftId,
+        mdx: snapshotMdx,
+        metadata: latestMeta,
+      });
+
+      const nextDraftId =
+        typeof result === "string" && result.trim().length > 0
+          ? result.trim()
+          : state.draftId;
+
+      const latest = get();
+      const unchangedDuringSave =
+        latest.mdx === snapshotMdx && latest.metadata === snapshotMetaRef;
+
+      set({
+        draftId: nextDraftId,
+        lastDraftSavedAt: Date.now(),
+        draftSaveError: null,
+        hasUnsavedDraftChanges: unchangedDuringSave
+          ? false
+          : latest.hasUnsavedDraftChanges,
+      });
+
+      if (!options?.silent) {
+        toast.success("Draft saved");
+      }
+
+      return nextDraftId;
+    } catch (err: any) {
+      console.error("Studio draft save error:", err);
+      const message = err?.message || "Failed to save draft";
+      set({ draftSaveError: message });
+      if (!options?.silent) {
+        toast.danger(message);
+      }
+      return state.draftId;
+    } finally {
+      set({ isSavingDraft: false });
+    }
   },
 
   save: async () => {

@@ -26,6 +26,7 @@ import {
   deleteExperienceAction,
   deleteExperienceDraftAction,
 } from "./actions";
+import { saveAdminDraftAction } from "../draft-actions";
 import {
   RevisionDiffModal,
   DiffMetadataProperty,
@@ -179,16 +180,36 @@ export const AdminExpView: React.FC<AdminExpViewProps> = ({
     openStudio({
       title: "Review Experience Draft",
       uploadLocation: "pras/portfolio/experiences",
+      draftId: draft.id,
       documentName: `${currentMeta.role || "Draft"} @ ${currentMeta.company || "Company"}`,
       initialMdx: data.description || "",
-      informationSlot: (
+      informationSlot: (controller) => (
         <ExperienceForm
           initialData={currentMeta}
           onChange={(next) => {
             currentMeta = next;
+            controller.setMetadata(next);
           }}
         />
       ),
+      onSaveDraft: async ({ draftId: activeDraftId, mdx }) => {
+        const res = await saveAdminDraftAction({
+          draftId: activeDraftId,
+          type: "experience",
+          data: {
+            ...(typeof data.targetId === "number" ? { targetId: data.targetId } : {}),
+            company: currentMeta.company,
+            role: currentMeta.role,
+            start: currentMeta.start,
+            end: currentMeta.isCurrent ? "Present" : currentMeta.end,
+            companyUrl: currentMeta.companyUrl,
+            companyLogo: currentMeta.companyLogo,
+            location: currentMeta.location,
+            description: mdx,
+          },
+        });
+        return res.id;
+      },
       onSave: async (compiledMdx) => {
         await handleSave(null, currentMeta, compiledMdx, draft.id);
       },
@@ -223,14 +244,32 @@ export const AdminExpView: React.FC<AdminExpViewProps> = ({
       uploadLocation: "pras/portfolio/experiences",
       documentName: "New Position",
       initialMdx: "",
-      informationSlot: (
+      informationSlot: (controller) => (
         <ExperienceForm
           initialData={currentMeta}
           onChange={(next) => {
             currentMeta = next;
+            controller.setMetadata(next);
           }}
         />
       ),
+      onSaveDraft: async ({ draftId: activeDraftId, mdx }) => {
+        const res = await saveAdminDraftAction({
+          draftId: activeDraftId,
+          type: "experience",
+          data: {
+            company: currentMeta.company,
+            role: currentMeta.role,
+            start: currentMeta.start,
+            end: currentMeta.isCurrent ? "Present" : currentMeta.end,
+            companyUrl: currentMeta.companyUrl,
+            companyLogo: currentMeta.companyLogo,
+            location: currentMeta.location,
+            description: mdx,
+          },
+        });
+        return res.id;
+      },
       onSave: async (compiledMdx) => {
         await handleSave(null, currentMeta, compiledMdx);
       },
@@ -258,14 +297,33 @@ export const AdminExpView: React.FC<AdminExpViewProps> = ({
       uploadLocation: "pras/portfolio/experiences",
       documentName: `${exp.role} @ ${exp.company}`,
       initialMdx: exp.description || "",
-      informationSlot: (
+      informationSlot: (controller) => (
         <ExperienceForm
           initialData={currentMeta}
           onChange={(next) => {
             currentMeta = next;
+            controller.setMetadata(next);
           }}
         />
       ),
+      onSaveDraft: async ({ draftId: activeDraftId, mdx }) => {
+        const res = await saveAdminDraftAction({
+          draftId: activeDraftId,
+          type: "experience",
+          data: {
+            targetId: exp.id,
+            company: currentMeta.company,
+            role: currentMeta.role,
+            start: currentMeta.start,
+            end: currentMeta.isCurrent ? "Present" : currentMeta.end,
+            companyUrl: currentMeta.companyUrl,
+            companyLogo: currentMeta.companyLogo,
+            location: currentMeta.location,
+            description: mdx,
+          },
+        });
+        return res.id;
+      },
       onSave: async (compiledMdx) => {
         await handleSave(exp.id, currentMeta, compiledMdx);
       },

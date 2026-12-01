@@ -6,12 +6,14 @@ import {
   LuSave,
   LuLoaderCircle,
   LuArrowRight,
+  LuFileText,
 } from "react-icons/lu";
 import { Tabs } from "@heroui/react";
 import { useShallow } from "zustand/react/shallow";
 import { useMdxStudio } from "../mdx-studio-context";
 import { useMdxStudioStore } from "../store/use-mdx-studio-store";
 import { AnimatePresence, motion } from "framer-motion";
+import { DraftStatus } from "./draft-status";
 
 export const StudioHeader: React.FC = React.memo(() => {
   const {
@@ -22,6 +24,10 @@ export const StudioHeader: React.FC = React.memo(() => {
     goToTab,
     hasInformationTab,
     saveButton,
+    draftId,
+    hasDraftSupport,
+    isSavingDraft,
+    saveDraft,
   } = useMdxStudio(
     useShallow((s) => ({
       isSaving: s.isSaving,
@@ -31,6 +37,10 @@ export const StudioHeader: React.FC = React.memo(() => {
       goToTab: s.goToTab,
       hasInformationTab: s.hasInformationTab,
       saveButton: s.saveButton,
+      draftId: s.draftId,
+      hasDraftSupport: s.hasDraftSupport,
+      isSavingDraft: s.isSavingDraft,
+      saveDraft: s.saveDraft,
     })),
   );
 
@@ -77,8 +87,28 @@ export const StudioHeader: React.FC = React.memo(() => {
         </Tabs>
       )}
 
-      {/* Right: Save & Return button */}
+      {/* Right: Draft status/action + Save & Return button */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {hasDraftSupport &&
+          (draftId ? (
+            <DraftStatus />
+          ) : (
+            <button
+              type="button"
+              disabled={isSavingDraft || isSaving}
+              onClick={() => void saveDraft()}
+              title="Save current work as a draft"
+              className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-neutral-200 hover:text-white hover:bg-white/10 font-medium text-xs sm:text-sm transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            >
+              {isSavingDraft ? (
+                <LuLoaderCircle className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <LuFileText className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden sm:inline">Save as Draft</span>
+            </button>
+          ))}
+
         {saveButton ? (
           typeof saveButton === "function" ? (
             saveButton(useMdxStudioStore.getState())
