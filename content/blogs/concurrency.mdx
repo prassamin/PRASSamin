@@ -1,0 +1,321 @@
+---
+title: "A Mental Model for Concurrency"
+description: "Why is concurrency so tricky? A visual, zero-jargon guide to race
+  conditions, event loops, mutexes, deadlocks, and how to safely handle shared
+  mutable state."
+tags:
+  - "Computer Science"
+  - "Concurrency"
+  - "Architecture"
+  - "Backend"
+  - "Performance"
+thumbnail: "https://res.cloudinary.com/dee5yihmx/image/upload/v1796099523/pras/\
+  portfolio/blogs/concurrency-thumbnail_1796099522182.webp"
+createdAt: "2026-12-01T04:32:07.740Z"
+updatedAt: "2026-12-01T04:43:06.234Z"
+---
+
+
+Concurrency is one of those topics in software engineering that sounds deeply intimidating until you have the right picture in your head.
+
+You hear words like *threads*, *event loops*, *race conditions*, *deadlocks*, and *mutexes*. Most tutorials explain them using dry academic theory or dense C snippets that leave you more confused than when you started.
+
+The truth is much simpler: **concurrency is just about dealing with multiple things at once without corrupting your data.**
+
+Once you understand the basic mental model, you stop guessing and start spotting concurrency bugs before they ever reach production.
+
+---
+
+<Callout type="info">
+  **The Golden Rule:** The only reason concurrency gets dangerous is **shared mutable state**. If two workers read and write to the same memory or database row at the same time without coordination, updates get wiped out. If you eliminate shared state, or make it immutable, concurrency bugs literally disappear.
+</Callout>
+
+---
+
+## Concurrency vs. Parallelism (The Two Chefs)
+
+People often use *concurrency* and *parallelism* as if they mean the same thing. They don't.
+
+Think of a restaurant kitchen:
+
+<br />
+
+### Concurrency is about *structure* (Juggling tasks)
+
+Imagine **one chef** in a kitchen preparing breakfast:
+- They drop two slices of bread into the toaster.
+- While the bread toasts for 3 minutes, they don't freeze and stare at the toaster.
+- They immediately turn around and start whisking eggs in a bowl.
+- When the toaster dings, they pause whisking, grab the toast, and set it on a plate.
+
+The chef is managing multiple tasks concurrently by **interleaving** them. But at any single millisecond, the chef only holds one tool in hand.
+
+<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796052299/pras/portfolio/blogs/concurrency_1796052299019.webp" alt="Concurrency vs Parallelism Execution Flow" width={1200} height={472} className="block mx-auto object-cover rounded-md" />
+
+### Parallelism is about *execution* (Doing things at the exact same time)
+
+Now imagine **two chefs** standing side-by-side:
+- Chef A whisks the eggs.
+- Chef B toasts the bread at the exact same physical second.
+
+Both tasks execute simultaneously because you have multiple physical workers.
+
+<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796052297/pras/portfolio/blogs/parallelism_1796052296383.webp" alt="Concurrency vs Parallelism Execution Flow" width={1200} height={472} className="block mx-auto object-cover rounded-md" />
+
+<Blockquote author="Rob Pike" role="Co-creator of Go" cite="https://youtu.be/oV9rvDllKEg?si=QUekssILpqbSwkqS&t=144" avatar="https://res.cloudinary.com/dee5yihmx/image/upload/v1795975404/pras/portfolio/blogs/image_1795975402388.webp">
+  "Concurrency is about dealing with lots of things at once. Parallelism is about doing lots of things at once."
+</Blockquote>
+
+---
+
+## The Root of All Evil: Shared Mutable State
+
+If every function in your codebase only read data from disk or memory, concurrency would be completely free. You could have 50,000 workers reading the exact same user profile at the exact same microsecond, and nothing would ever crash or corrupt.
+
+Problems only arise when two conditions collide:
+1. The state is **shared** (more than one worker can access it).
+2. The state is **mutable** (workers can change it).
+
+This collision produces the most notorious bug in distributed systems: **The Race Condition**.
+
+<br />
+
+### The Classic Bug: The Flash-Sale Double Spend
+
+Imagine you run an online store with an inventory counter. You have exactly **1 item** left in stock.
+
+Two customers, Alice and Bob, click "Buy Now" at the exact same millisecond:
+
+<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796052175/pras/portfolio/blogs/flash-sale-bug_1796052174318.webp" alt="image_1796048128795" className="block w-3/4 mx-auto rounded-md" />
+
+Both requests checked the database, saw that `stock == 1`, decided it was safe to proceed, and charged both credit cards.
+
+You just sold one physical item to two different people.
+
+This is a **race condition**: the final state of your system depends on the unpredictable timing and interleaving of independent operations.
+
+---
+
+## How Different Runtimes Handle It
+
+Over the decades, programming environments settled on three distinct philosophies to manage concurrent execution:
+
+<Cards>
+  <Card title="The Single-Threaded Event Loop">
+
+<Stacks>
+    <Stack name="Node.js" />
+    <Stack name="Python" />
+    <Stack name="Redis" />
+  </Stacks>
+  
+One thread handles all user code using an event loop and non-blocking I/O. Because only one piece of JavaScript runs at any microsecond, in-memory race conditions inside a single function don't happen. But if you run a heavy CPU calculation, the entire server freezes.
+
+  </Card>
+
+  <Card title="Shared Memory & Mutexes">
+
+<Stacks>
+    <Stack name="Java" />
+    <Stack name="C++" />
+    <Stack name="Rust" />
+  </Stacks>
+
+Multiple OS threads share the exact same memory heap. Blazingly fast, but developers must manually protect shared variables using locks (Mutexes). Miss one lock, and you get silent data corruption or race conditions.
+
+  </Card>
+
+  <Card title="Message Passing & CSP">
+
+<Stacks>
+  <Stack name="Go" />
+  <Stack name="Erlang" />
+  <Stack name="Elixir" />
+</Stacks>
+
+Tasks do not share memory at all. Instead, independent lightweight routines communicate by sending copies of data down isolated queues (channels or mailboxes). No shared memory means no shared corruption.
+
+  </Card>
+</Cards>
+
+<br />
+
+The message-passing philosophy is summarized in a famous Go motto:
+
+<Blockquote author="Rob Pike" role="Co-creator of Go" cite="https://youtube.com/watch?v=PAAkCSZUG1c&t=2m48s" avatar="https://res.cloudinary.com/dee5yihmx/image/upload/v1795975404/pras/portfolio/blogs/image_1795975402388.webp">
+  *"Do not communicate by sharing memory; instead, share memory by communicating."*
+</Blockquote>
+
+---
+
+## The Monster Under the Bed: Deadlocks
+
+When you start using locks (Mutexes) to prevent race conditions, you run straight into the second classic concurrency hazard: **The Deadlock**.
+
+A deadlock occurs when two or more tasks are stuck forever waiting for each other to release a lock.
+
+<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796050611/pras/portfolio/blogs/deadlocks_1796050610213.webp" alt="image" className="block w-full mx-auto rounded-md" />
+
+Thread 1 cannot proceed until it gets Lock B. Thread 2 cannot proceed until it gets Lock A. Neither thread will ever release the lock it currently holds.
+
+Your CPU usage drops to 0%, your API requests hang forever, and your server stops answering health checks.
+
+<Accordion type="single">
+  <AccordionItem title="1. Strict Lock Ordering (The Universal Fix)">
+    The simplest way to eliminate deadlocks is to enforce a global order on locks.
+    
+    If every thread in your system is forced to acquire **Lock A before Lock B**, a circular wait is mathematically impossible. Thread 2 will never be allowed to grab Lock B first.
+  </AccordionItem>
+  <AccordionItem title="2. Lock Timeouts">
+    Never wait indefinitely for a lock. Always use a timeout (e.g. `try_lock(timeout: 200ms)`).
+    
+    If the worker cannot acquire the second lock within the timeout window, it releases all locks it currently holds, backs off with some random jitter, and retries.
+  </AccordionItem>
+  <AccordionItem title="3. Coarse vs. Fine-Grained Locks">
+    Fine-grained locks (locking individual rows or properties) allow higher throughput, but drastically increase the risk of deadlocks. Coarse locks (locking the entire table or queue) are easier to reason about, but can become bottlenecks. Start simple before optimizing.
+  </AccordionItem>
+</Accordion>
+
+---
+
+## The Battle-Tested Toolkit: How to Fix Race Conditions in Production
+
+In day-to-day backend development, you rarely need to write manual thread locks. Modern databases and caches give you high-level primitives that handle concurrency cleanly:
+
+<Stacks>
+  <Stack name="Redis" />
+  <Stack name="PostgreSQL" />
+  <Stack name="TypeScript" />
+  <Stack name="Go" />
+  <Stack name="Celery" />
+</Stacks>
+
+### Pattern 1: Atomic Operations (Push Logic to the Storage Layer)
+
+An operation is **atomic** if it executes as a single, indivisible step. Nothing can interrupt it or observe it halfway through.
+
+Instead of reading a value into your application, adding `1` in memory, and writing it back, push the math down to Redis so it runs in one command:
+
+```typescript
+// ❌ BROKEN: Read-Modify-Write cycle (Vulnerable to race conditions) // [!code --]
+const currentViews = await redis.get("post:102:views"); // [!code --]
+await redis.set("post:102:views", Number(currentViews) + 1); // [!code --]
+
+// ✅ SAFE: Atomic increment in a single operation // [!code ++]
+await redis.incr("post:102:views"); // [!code ++]
+```
+
+Because `INCR` runs as one indivisible step inside Redis, 10,000 concurrent requests will increment the counter cleanly without losing a single view.
+
+The same rule applies in SQL—never compute the new value in your app when the database can do it atomically:
+
+```sql
+-- ❌ BROKEN: Read in app code, then write a hardcoded value -- [!code --]
+SELECT views FROM posts WHERE id = 102; -- [!code --]
+UPDATE posts SET views = 11 WHERE id = 102; -- [!code --]
+
+-- ✅ SAFE: Atomic update at the database engine level -- [!code ++]
+UPDATE posts SET views = views + 1 WHERE id = 102; -- [!code ++]
+```
+
+You can even fix the flash-sale inventory bug from earlier with a single atomic statement by moving the stock check right into the `WHERE` clause:
+
+```sql
+UPDATE products
+SET stock = stock - 1
+WHERE id = 'prod_42' AND stock > 0;
+```
+
+If Alice and Bob click "Buy Now" at the exact same millisecond, PostgreSQL locks that row for the duration of the `UPDATE`. The first request drops `stock` from `1` to `0` and modifies **1 row**. The second request sees `stock = 0`, modifies **0 rows**, and your backend safely rejects the duplicate order.
+
+### Pattern 2: Optimistic Concurrency Control (OCC)
+
+What if your business logic is too complex for a simple `+ 1` operation? You have to read the row, run validation rules, calculate discounts, and write it back.
+
+That is where **Optimistic Concurrency Control** shines. You assume collisions are rare, but you verify before saving:
+
+```sql
+-- Step 1: Read row along with its version number
+SELECT balance, version FROM accounts WHERE id = 'acc_99';
+-- Returns: balance = $200, version = 4
+
+-- Step 2: Update only if version hasn't changed
+UPDATE accounts 
+SET balance = 150, version = version + 1 
+WHERE id = 'acc_99' AND version = 4;
+```
+
+If another request modified the balance while you were calculating, the version in the database is already `5`. The `WHERE version = 4` condition matches **0 rows**.
+
+Your update safely fails, and your application can catch the empty result, fetch the fresh state, and try again.
+
+### Pattern 3: Pessimistic Locking (`SELECT FOR UPDATE`)
+
+If you are dealing with high-contention financial transactions where collisions happen frequently, optimistic retries can overwhelm your database.
+
+Pessimistic locking tells the database engine to lock the matching row the moment you read it:
+
+```sql
+BEGIN;
+
+-- Lock the row so no other transaction can read or modify it
+SELECT stock FROM products WHERE id = 'prod_42' FOR UPDATE;
+
+-- Perform business logic safely
+UPDATE products SET stock = stock - 1 WHERE id = 'prod_42';
+
+COMMIT;
+```
+
+Any other transaction trying to read that product with `FOR UPDATE` will pause and wait until your transaction commits.
+
+### Pattern 4: Idempotency Keys (The Network Defense)
+
+Concurrency bugs don't just happen inside your database; they happen over the network.
+
+If a user's mobile connection lags while paying for an order, they might tap "Confirm Payment" three times. Or their browser might automatically retry an HTTP POST request that timed out.
+
+An **Idempotency Key** is a unique client-generated UUID attached to the request header (`Idempotency-Key: 8a4b-2f1e-...`):
+
+The server only processes the payment once. Any subsequent concurrent request with the same key is rejected or returns the original cached result.
+
+![idempotency-key](https://res.cloudinary.com/dee5yihmx/image/upload/v1796098089/pras/portfolio/blogs/idempotency-key_1796098087669.webp)
+
+---
+
+## The Concurrency Decision Matrix
+
+When you face an asynchronous or multi-threaded problem, use this quick cheat sheet to pick the right weapon:
+
+| Scenario | Risk | Recommended Pattern |
+| :--- | :--- | :--- |
+| **Simple counter / score** | Lost update | Atomic database operation (`INCR`, `+ 1`) |
+| **Read-heavy with rare edits** | Stale overwrite | Optimistic Locking (`version` column) |
+| **High-contention money transfers** | Negative balance | Pessimistic Locking (`SELECT FOR UPDATE`) |
+| **Payment webhooks / buttons** | Double charge | Idempotency Keys (Redis NX or Unique DB Index) |
+| **Long-running background tasks** | Duplicated processing | Message Queue with consumer locks (Celery, BullMQ) |
+
+---
+
+## The 4 Questions to Ask Before Shipping
+
+Before you merge code that touches async handlers, queues, or background workers, pause and run through this checklist:
+
+1. **Where does the state live?** (Is it inside a local process variable, a Redis cache, or a database?)
+2. **Can two workers touch this state simultaneously?** (Two API pods, two queue consumers, two browser tabs?)
+3. **Is my read-modify-write cycle atomic?** (Can another request sneak in between the read and the write?)
+4. **What happens if this exact function runs twice with the identical payload?** (Is it idempotent?)
+
+---
+
+## Summary
+
+Concurrency feels overwhelming only when we treat it as an abstract theoretical puzzle.
+
+In production engineering, it boils down to one fundamental principle:
+
+<Callout type="info">
+  **Either eliminate shared state entirely (message passing), make it read-only (immutability), or ensure state transitions are completely indivisible (atomic operations).**
+</Callout>
+
+Once you internalize that, concurrent systems stop feeling like a minefield and start feeling like well-oiled machinery.
