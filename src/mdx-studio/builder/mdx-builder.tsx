@@ -153,21 +153,38 @@ export const MdxBuilder: React.FC<MdxBuilderProps> = ({
       : compiledMdx;
   });
 
-  // Keep Monaco's buffer in sync when actively in "code" mode and frontmatter changes externally
+  // Keep Monaco's buffer in sync when actively in "code" mode and frontmatter changes externally.
+  // We guard against overwriting when the user is actively focused or typing in Monaco,
+  // or when the incoming frontmatter matches what Monaco itself just emitted.
+  const lastEmittedFrontmatterRef = useRef<string>(frontmatter);
+
   useEffect(() => {
     if (mode === "code" && frontmatter) {
+      if (frontmatter === lastEmittedFrontmatterRef.current) return;
+      if (monacoEditorRef.current?.hasWidgetFocus?.()) return;
+
       const { frontmatterBlock, body } = extractFrontmatter(monacoContent);
       if (frontmatter !== frontmatterBlock) {
+        lastEmittedFrontmatterRef.current = frontmatter;
+        const editor = monacoEditorRef.current;
+        const pos = editor?.getPosition();
+        const sel = editor?.getSelection();
         setMonacoContent(`${frontmatter}\n\n${body}`);
+        if (editor && pos) {
+          queueMicrotask(() => {
+            editor.setPosition(pos);
+            if (sel) editor.setSelection(sel);
+          });
+        }
       }
     }
   }, [frontmatter, mode, monacoContent]);
 
   // Synchronize internal blocks and code editor when external value prop changes
   useEffect(() => {
-    // Only accept external value replacement when NOT actively in visual builder mode,
+    // Only accept external value replacement when NOT actively in visual builder mode or code mode,
     // or when the canvas is empty, to avoid resetting block state and scroll position mid-keystroke.
-    if (mode === "builder" && blocks.length > 0) return;
+    if ((mode === "builder" && blocks.length > 0) || mode === "code") return;
     if (value !== lastSyncedValueRef.current) {
       lastSyncedValueRef.current = value;
       const nextBlocks = mdxToBlocks(value);
@@ -215,9 +232,54 @@ export const MdxBuilder: React.FC<MdxBuilderProps> = ({
     monacoEditorRef,
   });
 
+  const codeDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pendingCodeUpdatesRef = useRef<{
+    body: string;
+    frontmatterBlock?: string;
+    parsedMetadata?: Record<string, any>;
+  } | null>(null);
+
+  const flushCodeChanges = useCallback(() => {
+    if (codeDebounceTimerRef.current) {
+      clearTimeout(codeDebounceTimerRef.current);
+      codeDebounceTimerRef.current = null;
+    }
+    const pending = pendingCodeUpdatesRef.current;
+    if (!pending) return;
+    pendingCodeUpdatesRef.current = null;
+
+    onChange?.(pending.body);
+    if (pending.frontmatterBlock) {
+      lastEmittedFrontmatterRef.current = pending.frontmatterBlock;
+      onFrontmatterChange?.(pending.frontmatterBlock);
+    }
+    if (pending.parsedMetadata) {
+      onMetadataChange?.(pending.parsedMetadata);
+    }
+  }, [onChange, onFrontmatterChange, onMetadataChange]);
+
+  useEffect(() => {
+    return () => {
+      if (codeDebounceTimerRef.current) {
+        clearTimeout(codeDebounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleMonacoEditorMount = useCallback(
+    (editor: any) => {
+      handleMonacoMount(editor);
+      editor.onDidBlurEditorText(() => {
+        flushCodeChanges();
+      });
+    },
+    [handleMonacoMount, flushCodeChanges],
+  );
+
   // When switching modes, synchronize code <-> blocks and preserve scroll position
   const handleModeChange = (newMode: BuilderMode) => {
     if (newMode === mode) return;
+    flushCodeChanges();
     captureScrollBeforeModeSwitch(newMode);
     if (newMode === "code") {
       // Refresh code editor content with current blocks
@@ -251,19 +313,33 @@ export const MdxBuilder: React.FC<MdxBuilderProps> = ({
 
     setCodeValue(body);
     lastSyncedValueRef.current = body;
-    onChange?.(body);
 
+    let parsed: Record<string, any> | undefined;
     if (hasFrontmatter) {
-      onFrontmatterChange?.(frontmatterBlock);
+      lastEmittedFrontmatterRef.current = frontmatterBlock;
       try {
-        const parsed = parseYaml(frontmatterYaml);
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          onMetadataChange?.(parsed);
+        const res = parseYaml(frontmatterYaml);
+        if (res && typeof res === "object" && !Array.isArray(res)) {
+          parsed = res;
         }
       } catch {
         // Ignore YAML syntax errors while typing
       }
     }
+
+    pendingCodeUpdatesRef.current = {
+      body,
+      frontmatterBlock: hasFrontmatter ? frontmatterBlock : undefined,
+      parsedMetadata: parsed,
+    };
+
+    if (codeDebounceTimerRef.current) {
+      clearTimeout(codeDebounceTimerRef.current);
+    }
+
+    codeDebounceTimerRef.current = setTimeout(() => {
+      flushCodeChanges();
+    }, 200);
   };
 
   // Add block from tray or external controller
@@ -784,7 +860,7 @@ export const MdxBuilder: React.FC<MdxBuilderProps> = ({
                   theme="vs-dark"
                   value={monacoContent}
                   onChange={handleEditorChange}
-                  onMount={handleMonacoMount}
+                  onMount={handleMonacoEditorMount}
                   options={{
                     fontSize: 13,
                     fontFamily:

@@ -126,12 +126,6 @@ export const useMdxStudioStore = create<MdxStudioStoreState>((set, get) => ({
     const state = get();
     set({
       metadata: meta,
-      frontmatter: computeFrontmatter(
-        null,
-        state.includeMetadata,
-        meta,
-        state.getMetadataCallback,
-      ),
     });
     state.onMetadataChangeCallback?.(meta);
   },
