@@ -11,8 +11,8 @@ tags:
   - "Performance"
 thumbnail: "https://res.cloudinary.com/dee5yihmx/image/upload/v1796099523/pras/\
   portfolio/blogs/concurrency-thumbnail_1796099522182.webp"
-createdAt: "2026-12-01T04:32:07.740Z"
-updatedAt: "2026-12-01T04:43:06.234Z"
+createdAt: "2026-12-01T16:25:24.675Z"
+updatedAt: "2026-12-02T04:59:13.651Z"
 ---
 
 
@@ -50,7 +50,7 @@ Imagine **one chef** in a kitchen preparing breakfast:
 
 The chef is managing multiple tasks concurrently by **interleaving** them. But at any single millisecond, the chef only holds one tool in hand.
 
-<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796052299/pras/portfolio/blogs/concurrency_1796052299019.webp" alt="Concurrency vs Parallelism Execution Flow" width={1200} height={472} className="block mx-auto object-cover rounded-md" />
+<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796052299/pras/portfolio/blogs/concurrency_1796052299019.webp" alt="Concurrency execution flow showing a single core interleaving tasks" width={1200} height={472} className="block mx-auto object-cover rounded-md" />
 
 ### Parallelism is about *execution* (Doing things at the exact same time)
 
@@ -60,7 +60,7 @@ Now imagine **two chefs** standing side-by-side:
 
 Both tasks execute simultaneously because you have multiple physical workers.
 
-<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796052297/pras/portfolio/blogs/parallelism_1796052296383.webp" alt="Concurrency vs Parallelism Execution Flow" width={1200} height={472} className="block mx-auto object-cover rounded-md" />
+<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796052297/pras/portfolio/blogs/parallelism_1796052296383.webp" alt="Parallelism execution flow showing two cores running tasks simultaneously" width={1200} height={472} className="block mx-auto object-cover rounded-md" />
 
 <Blockquote author="Rob Pike" role="Co-creator of Go" cite="https://youtu.be/oV9rvDllKEg?si=QUekssILpqbSwkqS&t=144" avatar="https://res.cloudinary.com/dee5yihmx/image/upload/v1795975404/pras/portfolio/blogs/image_1795975402388.webp">
   "Concurrency is about dealing with lots of things at once. Parallelism is about doing lots of things at once."
@@ -86,7 +86,7 @@ Imagine you run an online store with an inventory counter. You have exactly **1 
 
 Two customers, Alice and Bob, click "Buy Now" at the exact same millisecond:
 
-<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796052175/pras/portfolio/blogs/flash-sale-bug_1796052174318.webp" alt="image_1796048128795" className="block w-3/4 mx-auto rounded-md" />
+<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796052175/pras/portfolio/blogs/flash-sale-bug_1796052174318.webp" alt="Flash-sale race condition timeline where two requests read stock equals 1 simultaneously" className="block w-3/4 mx-auto rounded-md" />
 
 Both requests checked the database, saw that `stock == 1`, decided it was safe to proceed, and charged both credit cards.
 
@@ -154,7 +154,7 @@ When you start using locks (Mutexes) to prevent race conditions, you run straigh
 
 A deadlock occurs when two or more tasks are stuck forever waiting for each other to release a lock.
 
-<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796050611/pras/portfolio/blogs/deadlocks_1796050610213.webp" alt="image" className="block w-full mx-auto rounded-md" />
+<ImageZoom src="https://res.cloudinary.com/dee5yihmx/image/upload/v1796050611/pras/portfolio/blogs/deadlocks_1796050610213.webp" alt="Circular deadlock diagram showing two threads waiting on each other" className="block w-full mx-auto rounded-md" />
 
 Thread 1 cannot proceed until it gets Lock B. Thread 2 cannot proceed until it gets Lock A. Neither thread will ever release the lock it currently holds.
 
@@ -277,9 +277,9 @@ If a user's mobile connection lags while paying for an order, they might tap "Co
 
 An **Idempotency Key** is a unique client-generated UUID attached to the request header (`Idempotency-Key: 8a4b-2f1e-...`):
 
-The server only processes the payment once. Any subsequent concurrent request with the same key is rejected or returns the original cached result.
+![Idempotency key request flow diagram](https://res.cloudinary.com/dee5yihmx/image/upload/v1796098089/pras/portfolio/blogs/idempotency-key_1796098087669.webp)
 
-![idempotency-key](https://res.cloudinary.com/dee5yihmx/image/upload/v1796098089/pras/portfolio/blogs/idempotency-key_1796098087669.webp)
+The server only processes the payment once. Any subsequent concurrent request with the same key is rejected or returns the original cached result.
 
 ---
 
