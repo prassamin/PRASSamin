@@ -17,6 +17,7 @@ interface DropShareModalProps {
   item: DecryptedDropItem | null;
   vault: Vault | null;
   onClose: () => void;
+  onSharesChanged?: (dropId: string, count: number) => void;
 }
 
 type ExpiryOption = {
@@ -35,6 +36,7 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
   item,
   vault,
   onClose,
+  onSharesChanged,
 }) => {
   const [expiresInHours, setExpiresInHours] = useState<number | null>(24);
   const [burnAfterRead, setBurnAfterRead] = useState(false);
@@ -50,6 +52,7 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
       try {
         const shares = await listDropSharesAction(dropId);
         setActiveShares(shares);
+        onSharesChanged?.(dropId, shares.length);
 
         if (vault) {
           const decryptedMap: Record<string, string> = {};
@@ -71,7 +74,7 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
         // Non-fatal: active share list is supplementary
       }
     },
-    [vault],
+    [vault, onSharesChanged],
   );
 
   useEffect(() => {
@@ -157,7 +160,13 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
     setRevokingId(shareId);
     try {
       await revokeDropShareAction(shareId);
-      setActiveShares((prev) => prev.filter((s) => s.id !== shareId));
+      setActiveShares((prev) => {
+        const next = prev.filter((s) => s.id !== shareId);
+        if (item?.record.id) {
+          onSharesChanged?.(item.record.id, next.length);
+        }
+        return next;
+      });
       setSessionLinks((prev) => {
         if (!prev[shareId]) return prev;
         const next = { ...prev };

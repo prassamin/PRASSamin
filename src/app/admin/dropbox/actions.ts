@@ -27,6 +27,7 @@ export interface DropRecord {
   filePublicId: string | null;
   fileUrl: string | null;
   fileBytes: number | null;
+  activeShareCount?: number;
   createdAt: string;
 }
 
@@ -193,6 +194,62 @@ export async function deleteDropAction(
   await db.drop.delete({ where: { id } });
   revalidatePath("/admin/dropbox");
   return { success: true };
+}
+
+export async function deleteDropsBulkAction(
+  items: Array<{ id: string; extraPublicIds?: string[] }>,
+): Promise<{ success: boolean; deletedCount: number }> {
+  await requireAdminSession();
+
+  if (!Array.isArray(items) || items.length === 0) {
+    return { success: true, deletedCount: 0 };
+  }
+
+  const ids = Array.from(
+    new Set(items.map((item) => item.id).filter((id) => typeof id === "string" && id)),
+  );
+  if (ids.length === 0) {
+    return { success: true, deletedCount: 0 };
+  }
+
+  const drops = await db.drop.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, hasFile: true, filePublicId: true },
+  });
+
+  const extraIds = items.flatMap((item) =>
+    Array.isArray(item.extraPublicIds) ? item.extraPublicIds : [],
+  );
+
+  const toDelete = Array.from(
+    new Set(
+      [
+        ...drops.flatMap((d) =>
+          d.hasFile && d.filePublicId ? [d.filePublicId] : [],
+        ),
+        ...extraIds,
+      ].filter(
+        (pid) =>
+          typeof pid === "string" && pid.startsWith("pras/portfolio/drops/"),
+      ),
+    ),
+  );
+
+  if (toDelete.length > 0) {
+    try {
+      for (let i = 0; i < toDelete.length; i += 100) {
+        await storageServer.delete.files(toDelete.slice(i, i + 100), "raw");
+      }
+    } catch (err) {
+      console.error("Failed to delete bulk drop blobs from storage:", err);
+    }
+  }
+
+  const result = await db.drop.deleteMany({
+    where: { id: { in: ids } },
+  });
+  revalidatePath("/admin/dropbox");
+  return { success: true, deletedCount: result.count };
 }
 
 export interface DropShareRecord {

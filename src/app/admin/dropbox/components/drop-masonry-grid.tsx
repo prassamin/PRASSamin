@@ -36,6 +36,9 @@ interface DropMasonryGridProps {
   items: DecryptedDropItem[];
   busyFileId: string | null;
   copiedItemId: string | null;
+  selectionMode: boolean;
+  selectedIds: Set<string>;
+  onToggleSelect: (id: string) => void;
   onPreviewFile: (item: DecryptedDropItem) => void;
   onPreviewText: (state: DropPreviewState) => void;
   onDownloadFile: (item: DecryptedDropItem) => void;
@@ -48,6 +51,9 @@ export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
   items,
   busyFileId,
   copiedItemId,
+  selectionMode,
+  selectedIds,
+  onToggleSelect,
   onPreviewFile,
   onPreviewText,
   onDownloadFile,
@@ -78,6 +84,7 @@ export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
         const { record, meta, decryptError } = item;
         const isBusy = busyFileId === record.id;
         const isCopied = copiedItemId === record.id;
+        const isSelected = selectedIds.has(record.id);
         const mime = meta?.mimeType || "";
         const isVideo = isVideoMime(mime, meta?.fileName);
         const isAudio = isAudioMime(mime, meta?.fileName);
@@ -106,6 +113,10 @@ export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
         }
 
         const handleCardClick = () => {
+          if (selectionMode) {
+            onToggleSelect(record.id);
+            return;
+          }
           if (decryptError) return;
           if (record.hasFile && meta?.fileKeyHex) {
             if (!isBusy) onPreviewFile(item);
@@ -152,12 +163,35 @@ export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
             key={record.id}
             onClick={handleCardClick}
             className={cn(
-              "group break-inside-avoid mb-3.5 rounded-2xl border border-white/8 bg-neutral-900/60 hover:border-white/18 hover:bg-neutral-900/90 transition-all duration-200 overflow-hidden flex flex-col",
-              (record.hasFile || (meta?.text && meta.kind !== "link")) &&
-                !decryptError &&
+              "group relative break-inside-avoid mb-3.5 rounded-2xl border bg-neutral-900/60 hover:bg-neutral-900/90 transition-all duration-200 overflow-hidden flex flex-col",
+              isSelected
+                ? "border-accent/70 ring-2 ring-accent/35 bg-neutral-900/90"
+                : "border-white/8 hover:border-white/18",
+              (selectionMode ||
+                ((record.hasFile || (meta?.text && meta.kind !== "link")) &&
+                  !decryptError)) &&
                 "cursor-pointer",
             )}
           >
+            {/* Selection Checkbox */}
+            <button
+              type="button"
+              aria-label={isSelected ? "Deselect drop" : "Select drop"}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleSelect(record.id);
+              }}
+              className={cn(
+                "absolute top-2.5 left-2.5 z-10 w-6 h-6 rounded-lg border flex items-center justify-center transition-all cursor-pointer",
+                isSelected
+                  ? "bg-accent border-accent text-neutral-950 opacity-100 scale-100"
+                  : selectionMode
+                    ? "bg-black/75 border-white/25 text-transparent hover:border-white/50 opacity-100"
+                    : "bg-black/75 border-white/25 text-transparent hover:border-white/50 opacity-0 group-hover:opacity-100",
+              )}
+            >
+              <LuCheck className="w-3.5 h-3.5 stroke-[2.5]" />
+            </button>
             {/* Low-res decrypted thumbnail (instant from encrypted metadata, or fallback for single-part) */}
             {!decryptError && meta?.thumbDataUrl ? (
               <div className="relative w-full bg-black/40 border-b border-white/6 overflow-hidden">
@@ -313,12 +347,24 @@ export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
                 {meta && (
                   <button
                     type="button"
-                    title="Share"
+                    title={
+                      (record.activeShareCount ?? 0) > 0
+                        ? `${record.activeShareCount} active share link${record.activeShareCount === 1 ? "" : "s"}`
+                        : "Share"
+                    }
                     onClick={() => onShareDrop(item)}
                     aria-label="Share drop"
-                    className="p-1.5 rounded-lg text-neutral-400 hover:text-accent hover:bg-accent/15 transition-colors cursor-pointer"
+                    className={cn(
+                      "relative p-1.5 rounded-lg transition-colors cursor-pointer",
+                      (record.activeShareCount ?? 0) > 0
+                        ? "text-emerald-400 hover:bg-emerald-500/15"
+                        : "text-neutral-400 hover:text-accent hover:bg-accent/15",
+                    )}
                   >
                     <LuShare2 className="w-3.5 h-3.5" />
+                    {(record.activeShareCount ?? 0) > 0 && (
+                      <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 ring-1 ring-neutral-900" />
+                    )}
                   </button>
                 )}
 

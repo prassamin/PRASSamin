@@ -16,7 +16,7 @@ const getDropsData = cache(
     drops: DropRecord[];
   }> => {
     try {
-      const [vaultRow, dropRows] = await Promise.all([
+      const [vaultRow, dropRows, shareCounts] = await Promise.all([
         db.dropVault.findUnique({
           where: { id: "default" },
           select: {
@@ -38,7 +38,18 @@ const getDropsData = cache(
             createdAt: true,
           },
         }),
+        db.dropShare.groupBy({
+          by: ["dropId"],
+          where: {
+            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+          },
+          _count: { _all: true },
+        }),
       ]);
+
+      const shareCountMap = new Map(
+        shareCounts.map((row) => [row.dropId, row._count._all]),
+      );
 
       const rawMeta = vaultRow?.vaultMetadata as
         | (VaultMetadata & { adminWrappedPassphrase?: string })
@@ -68,6 +79,7 @@ const getDropsData = cache(
         filePublicId: d.filePublicId,
         fileUrl: d.fileUrl,
         fileBytes: d.fileBytes,
+        activeShareCount: shareCountMap.get(d.id) ?? 0,
         createdAt: d.createdAt.toISOString(),
       }));
 
