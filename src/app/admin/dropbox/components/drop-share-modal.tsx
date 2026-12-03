@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Modal, Switch, cn, toast } from "@heroui/react";
-import type { Vault } from "@redenv/e2ee";
 import { createDropShareEnvelope } from "@/lib/dropbox/crypto";
 import {
   createDropShareAction,
@@ -10,15 +9,9 @@ import {
   revokeDropShareAction,
   type DropShareRecord,
 } from "../actions";
-import { formatDate, type DecryptedDropItem } from "../types";
+import { formatDate } from "../types";
 import { LuX } from "react-icons/lu";
-
-interface DropShareModalProps {
-  item: DecryptedDropItem | null;
-  vault: Vault | null;
-  onClose: () => void;
-  onSharesChanged?: (dropId: string, count: number) => void;
-}
+import { useDropboxStore } from "../store/use-dropbox-store";
 
 type ExpiryOption = {
   label: string;
@@ -32,12 +25,11 @@ const EXPIRY_OPTIONS: ExpiryOption[] = [
   { label: "Never", hours: null },
 ];
 
-export const DropShareModal: React.FC<DropShareModalProps> = ({
-  item,
-  vault,
-  onClose,
-  onSharesChanged,
-}) => {
+export const DropShareModal: React.FC = () => {
+  const item = useDropboxStore((s) => s.shareItem);
+  const vault = useDropboxStore((s) => s.unlockedVault);
+  const onClose = () => useDropboxStore.getState().setShareItem(null);
+  const onSharesChanged = useDropboxStore((s) => s.updateShareCount);
   const [expiresInHours, setExpiresInHours] = useState<number | null>(24);
   const [burnAfterRead, setBurnAfterRead] = useState(false);
   const [shareNote, setShareNote] = useState("");

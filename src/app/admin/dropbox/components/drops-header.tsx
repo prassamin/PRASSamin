@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import { cn } from "@heroui/react";
+import { cn, toast } from "@heroui/react";
 import {
   LuCheck,
   LuDownload,
@@ -12,42 +11,159 @@ import {
   LuTrash2,
   LuX,
 } from "react-icons/lu";
+import { useShallow } from "zustand/react/shallow";
+import {
+  buildBulkZipFromDrops,
+  isDropDownloadable,
+  triggerBrowserDownload,
+} from "@/lib/dropbox/bulk-export";
+import { useDropboxStore } from "../store/use-dropbox-store";
+import { useRouter } from "next/navigation";
+import { useConfirm } from "@/providers/confirm-provider";
+import { deleteDropsBulkAction, resetDropVaultAction } from "../actions";
 
-interface DropsHeaderProps {
-  hasVault: boolean;
-  isRefreshing: boolean;
-  canSelect?: boolean;
-  isSelectionMode?: boolean;
-  selectedCount?: number;
-  downloadableCount?: number;
-  allSelected?: boolean;
-  isBulkDownloading?: boolean;
-  onOpenCreate: () => void;
-  onRefresh: () => void;
-  onResetVault: () => void;
-  onToggleSelectionMode?: () => void;
-  onSelectAll?: () => void;
-  onBulkDownload?: () => void;
-  onBulkDelete?: () => void;
-}
+export const DropsHeader = () => {
+  const {
+    hasVault,
+    isRefreshing,
+    isSelectionMode,
+    setIsCreateModalOpen,
+    toggleSelectionMode,
+    selectAll,
+    hydrated,
+    decryptedItems,
+    vaultStatus,
+    isBulkDownloading,
+    selectedIds,
+    setIsRefreshing,
+    setIsBulkDownloading,
+    setBusyFileId,
+    clearSelection,
+    removeDrops,
+    resetVaultState,
+  } = useDropboxStore(
+    useShallow((s) => ({
+      hasVault: Boolean(s.vaultRecord),
+      isRefreshing: s.isRefreshing,
+      isSelectionMode: s.isSelectionMode,
+      setIsCreateModalOpen: s.setIsCreateModalOpen,
+      toggleSelectionMode: s.toggleSelectionMode,
+      selectAll: s.selectAll,
+      hydrated: s.hydrated,
+      decryptedItems: s.decryptedItems,
+      vaultStatus: s.vaultStatus,
+      isBulkDownloading: s.isBulkDownloading,
+      selectedIds: s.selectedIds,
+      setIsRefreshing: s.setIsRefreshing,
+      setIsBulkDownloading: s.setIsBulkDownloading,
+      setBusyFileId: s.setBusyFileId,
+      clearSelection: s.clearSelection,
+      removeDrops: s.removeDrops,
+      resetVaultState: s.resetVaultState,
+    })),
+  );
+  const router = useRouter();
+  const { confirm } = useConfirm();
 
-export const DropsHeader: React.FC<DropsHeaderProps> = ({
-  hasVault,
-  isRefreshing,
-  canSelect = false,
-  isSelectionMode = false,
-  selectedCount = 0,
-  downloadableCount = 0,
-  allSelected = false,
-  isBulkDownloading = false,
-  onOpenCreate,
-  onRefresh,
-  onResetVault,
-  onToggleSelectionMode,
-  onSelectAll,
-  onBulkDownload,
-  onBulkDelete,
-}) => {
+  const isLoaded =
+    hydrated && vaultStatus !== "unlocking" && vaultStatus !== "decrypting";
+
+  const canSelect = vaultStatus === "ready" && decryptedItems.length > 0;
+  const selectionActive = isSelectionMode || selectedIds.size > 0;
+  const selectedItems = decryptedItems.filter((item) =>
+    selectedIds.has(item.record.id),
+  );
+  const selectedCount = selectedItems.length;
+  const downloadableCount = selectedItems.filter(isDropDownloadable).length;
+  const allSelected =
+    decryptedItems.length > 0 && selectedCount === decryptedItems.length;
+
+  const onRefresh = () => {
+    setIsRefreshing(true);
+    router.refresh();
+    setTimeout(() => setIsRefreshing(false), 600);
+  };
+
+  const onResetVault = () => {
+    confirm({
+      title: "Reset Drop Vault?",
+      description:
+        "This permanently deletes the vault configuration, all encrypted drops, and all stored encrypted blobs. This cannot be undone.",
+      isDanger: true,
+      confirmText: "Reset Vault",
+      onConfirm: async () => {
+        try {
+          await resetDropVaultAction();
+          resetVaultState();
+          router.refresh();
+        } catch (err: any) {
+          toast.danger(err?.message || "Failed to reset vault.");
+        }
+      },
+    });
+  };
+
+  const onBulkDelete = () => {
+    const selectedItems = decryptedItems.filter((item) =>
+      selectedIds.has(item.record.id),
+    );
+    if (selectedItems.length === 0) return;
+
+    const count = selectedItems.length;
+    confirm({
+      title: `Delete ${count} Drop${count > 1 ? "s" : ""}?`,
+      description: `Permanently delete ${count} selected drop${count > 1 ? "s" : ""} from the database and storage? This cannot be undone.`,
+      isDanger: true,
+      confirmText: `Delete ${count}`,
+      onConfirm: async () => {
+        try {
+          const payload = selectedItems.map((item) => ({
+            id: item.record.id,
+            extraPublicIds: item.meta?.chunks?.map((c) => c.publicId),
+          }));
+          const deletedSet = new Set(payload.map((p) => p.id));
+          await deleteDropsBulkAction(payload);
+          removeDrops(deletedSet);
+          clearSelection();
+          toast.success(`Deleted ${count} drop${count > 1 ? "s" : ""}.`);
+          router.refresh();
+        } catch (err: any) {
+          toast.danger(err?.message || "Failed to delete selected drops.");
+        }
+      },
+    });
+  };
+
+  const onBulkDownload = async () => {
+    const downloadable = decryptedItems.filter(
+      (item) => selectedIds.has(item.record.id) && isDropDownloadable(item),
+    );
+    if (downloadable.length === 0 || isBulkDownloading) return;
+
+    setIsBulkDownloading(true);
+    try {
+      const result = await buildBulkZipFromDrops(downloadable, {
+        onItemStart: (id) => setBusyFileId(id),
+        onItemError: (item) =>
+          toast.danger(
+            `Failed to decrypt ${item.meta?.fileName || item.meta?.title || item.record.id}.`,
+          ),
+      });
+      if (!result) return;
+
+      triggerBrowserDownload(
+        result.zipBlob,
+        `dropbox-${new Date().toISOString().slice(0, 10)}.zip`,
+      );
+      toast.success(
+        `Zipped & downloaded ${result.count} item${result.count > 1 ? "s" : ""}.`,
+      );
+    } finally {
+      setBusyFileId(null);
+      setIsBulkDownloading(false);
+    }
+  };
+
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
       <div className="min-w-0">
@@ -60,10 +176,10 @@ export const DropsHeader: React.FC<DropsHeaderProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end">
-        {!hasVault && (
+        {isLoaded && !hasVault && (
           <button
             type="button"
-            onClick={onOpenCreate}
+            onClick={() => setIsCreateModalOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-md active:scale-95 bg-white hover:bg-neutral-200 text-neutral-950 shadow-white/10"
           >
             <LuPlus className="w-4 h-4" />
@@ -71,23 +187,21 @@ export const DropsHeader: React.FC<DropsHeaderProps> = ({
           </button>
         )}
 
-        {hasVault && isSelectionMode ? (
+        {isLoaded && hasVault && selectionActive ? (
           <>
             <span className="text-xs font-medium text-neutral-300 px-1 whitespace-nowrap">
               {selectedCount} selected
             </span>
 
-            {onSelectAll && (
-              <button
-                type="button"
-                onClick={onSelectAll}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/4 border border-white/8 text-neutral-300 hover:text-white hover:bg-white/8 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <span>{allSelected ? "Deselect all" : "Select all"}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={selectAll}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/4 border border-white/8 text-neutral-300 hover:text-white hover:bg-white/8 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>{allSelected ? "Deselect all" : "Select all"}</span>
+            </button>
 
-            {downloadableCount > 0 && onBulkDownload && (
+            {downloadableCount > 0 && (
               <button
                 type="button"
                 disabled={isBulkDownloading}
@@ -99,42 +213,37 @@ export const DropsHeader: React.FC<DropsHeaderProps> = ({
                 ) : (
                   <LuDownload className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span>
-                  {isBulkDownloading ? "Zipping..." : "Download"}
-                </span>
+                <span>{isBulkDownloading ? "Zipping..." : "Download"}</span>
               </button>
             )}
 
-            {onBulkDelete && (
-              <button
-                type="button"
-                disabled={selectedCount === 0 || isBulkDownloading}
-                onClick={onBulkDelete}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/15 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
-              >
-                <LuTrash2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Delete</span>
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={selectedCount === 0 || isBulkDownloading}
+              onClick={onBulkDelete}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/15 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
+            >
+              <LuTrash2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Delete</span>
+            </button>
 
-            {onToggleSelectionMode && (
-              <button
-                type="button"
-                onClick={onToggleSelectionMode}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white text-neutral-950 border border-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <LuX className="w-3.5 h-3.5 shrink-0" />
-                <span>Cancel</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={toggleSelectionMode}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white text-neutral-950 border border-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <LuX className="w-3.5 h-3.5 shrink-0" />
+              <span>Cancel</span>
+            </button>
           </>
         ) : (
+          isLoaded &&
           hasVault && (
             <>
-              {canSelect && onToggleSelectionMode && (
+              {canSelect && (
                 <button
                   type="button"
-                  onClick={onToggleSelectionMode}
+                  onClick={toggleSelectionMode}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/4 border border-white/8 text-neutral-300 hover:text-white hover:bg-white/8 text-xs font-medium transition-colors cursor-pointer"
                 >
                   <LuCheck className="w-3.5 h-3.5" />

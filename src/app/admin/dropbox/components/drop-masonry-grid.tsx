@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Spinner, cn } from "@heroui/react";
+import { Spinner, cn, toast } from "@heroui/react";
 import {
   LuCheck,
   LuCopy,
@@ -19,48 +19,130 @@ import {
 } from "react-icons/lu";
 import { IoPlayOutline } from "react-icons/io5";
 import {
+  detectTypeFromBlob,
   formatItemTypeLabel,
   isAudioMime,
   isImageMime,
   isVideoMime,
 } from "@/lib/file-type";
-import {
-  formatBytes,
-  formatDate,
-  type DecryptedDropItem,
-  type DropPreviewState,
-} from "../types";
+import { formatBytes, formatDate, type DecryptedDropItem } from "../types";
 import { DropCardThumbnail } from "./drop-card-thumbnail";
+import { useShallow } from "zustand/react/shallow";
+import { useDropboxStore } from "../store/use-dropbox-store";
+import { deleteDropAction } from "../actions";
+import { useConfirm } from "@/providers/confirm-provider";
+import { useRouter } from "next/navigation";
+import {
+  fetchAndDecryptDropBlob,
+  triggerBrowserDownload,
+} from "@/lib/dropbox/bulk-export";
 
-interface DropMasonryGridProps {
-  items: DecryptedDropItem[];
-  busyFileId: string | null;
-  copiedItemId: string | null;
-  selectionMode: boolean;
-  selectedIds: Set<string>;
-  onToggleSelect: (id: string) => void;
-  onPreviewFile: (item: DecryptedDropItem) => void;
-  onPreviewText: (state: DropPreviewState) => void;
-  onDownloadFile: (item: DecryptedDropItem) => void;
-  onCopyText: (id: string, value: string) => void;
-  onShareDrop: (item: DecryptedDropItem) => void;
-  onDeleteDrop: (item: DecryptedDropItem) => void;
-}
+export const DropMasonryGrid = () => {
+  const {
+    items,
+    busyFileId,
+    copiedItemId,
+    isSelectionMode,
+    selectedIds,
+    onToggleSelect,
+    removeDrops,
+    onShareDrop,
+    setBusyFileId,
+    setCopiedItemId,
+    setPreviewState,
+  } = useDropboxStore(
+    useShallow((s) => ({
+      items: s.decryptedItems,
+      busyFileId: s.busyFileId,
+      copiedItemId: s.copiedItemId,
+      isSelectionMode: s.isSelectionMode,
+      selectedIds: s.selectedIds,
+      onToggleSelect: s.toggleSelect,
+      setCopiedItemId: s.setCopiedItemId,
+      setBusyFileId: s.setBusyFileId,
+      setPreviewState: s.setPreviewState,
+      removeDrops: s.removeDrops,
+      onShareDrop: s.setShareItem,
+    })),
+  );
+  const { confirm } = useConfirm();
+  const router = useRouter();
+  const selectionMode = isSelectionMode || selectedIds.size > 0;
 
-export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
-  items,
-  busyFileId,
-  copiedItemId,
-  selectionMode,
-  selectedIds,
-  onToggleSelect,
-  onPreviewFile,
-  onPreviewText,
-  onDownloadFile,
-  onCopyText,
-  onShareDrop,
-  onDeleteDrop,
-}) => {
+  const onDeleteDrop = (item: DecryptedDropItem) => {
+    const label =
+      item.meta?.title || item.meta?.fileName || "this encrypted drop";
+    confirm({
+      title: "Delete Drop?",
+      description: `Permanently delete "${label}" from the database and storage?`,
+      isDanger: true,
+      confirmText: "Delete",
+      onConfirm: async () => {
+        try {
+          const chunkIds = item.meta?.chunks?.map((c) => c.publicId);
+          await deleteDropAction(item.record.id, chunkIds);
+          removeDrops(new Set([item.record.id]));
+          router.refresh();
+        } catch (err: any) {
+          toast.danger(err?.message || "Failed to delete drop.");
+        }
+      },
+    });
+  };
+
+  const onPreviewFile = async (item: DecryptedDropItem) => {
+    setBusyFileId(item.record.id);
+    try {
+      let blob = await fetchAndDecryptDropBlob(item);
+      let resolvedMime =
+        item.meta?.mimeType || blob.type || "application/octet-stream";
+
+      if (!resolvedMime || resolvedMime === "application/octet-stream") {
+        const detected = await detectTypeFromBlob(blob, item.meta?.fileName);
+        if (detected.mime && detected.mime !== "application/octet-stream") {
+          resolvedMime = detected.mime;
+          blob = new Blob([blob], { type: resolvedMime });
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      setPreviewState({
+        title: item.meta?.title || item.meta?.fileName || "File",
+        mimeType: resolvedMime,
+        url,
+        fileName: item.meta?.fileName,
+        fileSize: item.meta?.fileSize ?? item.record.fileBytes ?? undefined,
+      });
+    } catch (err: any) {
+      toast.danger(err?.message || "Failed to decrypt file.");
+    } finally {
+      setBusyFileId(null);
+    }
+  };
+
+  const onDownloadFile = async (item: DecryptedDropItem) => {
+    setBusyFileId(item.record.id);
+    try {
+      const blob = await fetchAndDecryptDropBlob(item);
+      triggerBrowserDownload(
+        blob,
+        item.meta?.fileName || `drop-${item.record.id}`,
+      );
+    } catch (err: any) {
+      toast.danger(err?.message || "Failed to download decrypted file.");
+    } finally {
+      setBusyFileId(null);
+    }
+  };
+
+  const onCopyText = async (id: string, value: string) => {
+    await navigator.clipboard.writeText(value);
+    setCopiedItemId(id);
+    setTimeout(() => {
+      setCopiedItemId((cur) => (cur === id ? null : cur));
+    }, 1800);
+  };
+
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-muted/20 py-16 px-4 text-center">
@@ -123,7 +205,7 @@ export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
             return;
           }
           if (meta?.text && meta.kind !== "link") {
-            onPreviewText({
+            setPreviewState({
               title: meta.title || "Decrypted Note",
               mimeType: "text/plain",
               textContent: meta.text,
@@ -137,10 +219,7 @@ export const DropMasonryGrid: React.FC<DropMasonryGridProps> = ({
           !meta?.chunks?.length &&
           Boolean(record.fileUrl) &&
           Boolean(meta?.fileKeyHex) &&
-          (isImage ||
-            isVideo ||
-            !mime ||
-            mime === "application/octet-stream");
+          (isImage || isVideo || !mime || mime === "application/octet-stream");
 
         const hasVisualThumb = Boolean(
           !decryptError && (meta?.thumbDataUrl || showInlineThumb),

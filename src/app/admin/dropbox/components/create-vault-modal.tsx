@@ -1,36 +1,90 @@
 "use client";
 
 import React, { useState } from "react";
-import { Modal } from "@heroui/react";
+import { Modal, toast } from "@heroui/react";
 import { LuEye, LuEyeOff, LuLoaderCircle, LuX } from "react-icons/lu";
+import { useRouter } from "next/navigation";
+import { useDropboxStore } from "../store/use-dropbox-store";
+import { useShallow } from "zustand/react/shallow";
+import { createDropVault } from "@/lib/dropbox/crypto";
+import { createDropVaultAction } from "../actions";
 
-interface CreateVaultModalProps {
-  isOpen: boolean;
-  isCreating: boolean;
-  onClose: () => void;
-  onSubmit: (passphrase: string, confirmPassphrase: string) => void;
-}
-
-export const CreateVaultModal: React.FC<CreateVaultModalProps> = ({
-  isOpen,
-  isCreating,
-  onClose,
-  onSubmit,
-}) => {
+export const CreateVaultModal = () => {
   const [passphrase, setPassphrase] = useState("");
   const [confirmPassphrase, setConfirmPassphrase] = useState("");
   const [showPassphrase, setShowPassphrase] = useState(false);
+  const router = useRouter();
+
+  const {
+    isCreating,
+    setVaultRecord,
+    setUnlockedVault,
+    setVaultStatus,
+    isCreateModalOpen: isOpen,
+    setIsCreateModalOpen,
+    setIsCreating,
+  } = useDropboxStore(
+    useShallow((s) => ({
+      isCreating: s.isCreating,
+      setVaultRecord: s.setVaultRecord,
+      setUnlockedVault: s.setUnlockedVault,
+      setVaultStatus: s.setVaultStatus,
+      isCreateModalOpen: s.isCreateModalOpen,
+      setIsCreateModalOpen: s.setIsCreateModalOpen,
+      setIsCreating: s.setIsCreating,
+    })),
+  );
+
+  const handleCreateVault = async (
+    passphrase: string,
+    confirmPassphrase: string,
+  ) => {
+    if (isCreating) return;
+    if (passphrase.length < 6) {
+      toast.danger("Master passphrase must be at least 6 characters.");
+      return;
+    }
+    if (passphrase !== confirmPassphrase) {
+      toast.danger("Passphrases do not match.");
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      const { vault, vaultMetadata, authHash } =
+        await createDropVault(passphrase);
+      const saved = await createDropVaultAction({
+        vaultMetadata,
+        authHash,
+        passphrase,
+      });
+
+      setVaultRecord(saved);
+      setUnlockedVault(vault);
+      setVaultStatus("ready");
+      setPassphrase("");
+      setConfirmPassphrase("");
+      setShowPassphrase(false);
+      setIsCreateModalOpen(false);
+      router.refresh();
+    } catch (err: any) {
+      console.error("Create vault error:", err);
+      toast.danger(err?.message || "Failed to create Drop Vault.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(passphrase, confirmPassphrase);
+    handleCreateVault(passphrase, confirmPassphrase);
   };
 
   return (
     <Modal>
       <Modal.Backdrop
         isOpen={isOpen}
-        onOpenChange={(open) => !open && !isCreating && onClose()}
+        onOpenChange={(open) => !open && !isCreating && setIsCreateModalOpen(open)}
         isDismissable={!isCreating}
         variant="opaque"
         data-lenis-prevent
@@ -47,7 +101,7 @@ export const CreateVaultModal: React.FC<CreateVaultModalProps> = ({
               </span>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => setIsCreateModalOpen(false)}
                 disabled={isCreating}
                 aria-label="Close"
                 className="size-6 rounded-lg text-neutral-500 hover:text-white hover:bg-white/5 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
@@ -135,7 +189,7 @@ export const CreateVaultModal: React.FC<CreateVaultModalProps> = ({
               <div className="flex items-center justify-end gap-3 sm:gap-4 pt-4">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={() => setIsCreateModalOpen(false)}
                   disabled={isCreating}
                   className="text-sm font-medium text-neutral-300 hover:text-white px-3 py-2 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >

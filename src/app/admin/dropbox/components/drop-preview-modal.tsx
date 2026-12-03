@@ -3,18 +3,13 @@
 import React, { useMemo } from "react";
 import { Modal } from "@heroui/react";
 import { LuCopy, LuDownload, LuX } from "react-icons/lu";
-import { formatBytes, type DropPreviewState } from "../types";
+import { formatBytes } from "../types";
 import { DropShikiCode, detectCodeLanguage } from "./drop-shiki-code";
+import { useDropboxStore } from "../store/use-dropbox-store";
 
-interface DropPreviewModalProps {
-  previewState: DropPreviewState | null;
-  onClose: () => void;
-}
-
-export const DropPreviewModal: React.FC<DropPreviewModalProps> = ({
-  previewState,
-  onClose,
-}) => {
+export const DropPreviewModal: React.FC = () => {
+  const previewState = useDropboxStore((s) => s.previewState);
+  const onClose = () => useDropboxStore.getState().setPreviewState(null);
   const detectedLang = useMemo(() => {
     if (!previewState?.textContent) return null;
     return detectCodeLanguage(previewState.textContent);
