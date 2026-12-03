@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Modal, Switch, cn, toast } from "@heroui/react";
 import type { Vault } from "@redenv/e2ee";
 import { createDropShareEnvelope } from "@/lib/dropbox/crypto";
@@ -40,6 +40,7 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
 }) => {
   const [expiresInHours, setExpiresInHours] = useState<number | null>(24);
   const [burnAfterRead, setBurnAfterRead] = useState(false);
+  const [shareNote, setShareNote] = useState("");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeShares, setActiveShares] = useState<DropShareRecord[]>([]);
@@ -47,12 +48,17 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
   const [newShareIds, setNewShareIds] = useState<Record<string, boolean>>({});
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
+  const onSharesChangedRef = useRef(onSharesChanged);
+  useEffect(() => {
+    onSharesChangedRef.current = onSharesChanged;
+  }, [onSharesChanged]);
+
   const loadShares = useCallback(
     async (dropId: string) => {
       try {
         const shares = await listDropSharesAction(dropId);
         setActiveShares(shares);
-        onSharesChanged?.(dropId, shares.length);
+        onSharesChangedRef.current?.(dropId, shares.length);
 
         if (vault) {
           const decryptedMap: Record<string, string> = {};
@@ -74,18 +80,20 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
         // Non-fatal: active share list is supplementary
       }
     },
-    [vault, onSharesChanged],
+    [vault],
   );
 
   useEffect(() => {
     if (!item) {
       setError(null);
+      setShareNote("");
       setActiveShares([]);
       setNewShareIds({});
       return;
     }
 
     setError(null);
+    setShareNote(item.meta?.note ?? "");
     setNewShareIds({});
     loadShares(item.record.id);
   }, [item, loadShares]);
@@ -114,7 +122,7 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
           {
             kind: meta.kind,
             title: meta.title,
-            note: meta.note,
+            note: shareNote.trim() || undefined,
             text: meta.text,
             fileName: meta.fileName,
             mimeType: meta.mimeType,
@@ -163,7 +171,7 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
       setActiveShares((prev) => {
         const next = prev.filter((s) => s.id !== shareId);
         if (item?.record.id) {
-          onSharesChanged?.(item.record.id, next.length);
+          onSharesChangedRef.current?.(item.record.id, next.length);
         }
         return next;
       });
@@ -228,6 +236,28 @@ export const DropShareModal: React.FC<DropShareModalProps> = ({
               </div>
 
               <div className="space-y-3.5">
+                {/* Optional recipient note */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="drop-share-note"
+                    className="block text-xs font-medium text-neutral-300"
+                  >
+                    Note{" "}
+                    <span className="text-neutral-500 font-normal">
+                      (optional)
+                    </span>
+                  </label>
+                  <textarea
+                    id="drop-share-note"
+                    rows={2}
+                    value={shareNote}
+                    onChange={(e) => setShareNote(e.target.value)}
+                    disabled={generating}
+                    placeholder="Add a note shown in the recipient's metadata panel..."
+                    className="w-full rounded-xl border border-white/8 bg-white/4 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-neutral-500 outline-none transition-all focus:border-white/25 resize-none disabled:opacity-60"
+                  />
+                </div>
+
                 {/* Expiry selector */}
                 <div className="space-y-1.5">
                   <span className="block text-xs font-medium text-neutral-300">

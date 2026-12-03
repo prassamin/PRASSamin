@@ -554,6 +554,19 @@ export const DropsView: React.FC<DropsViewProps> = ({
     }
   };
 
+  const handleSharesChanged = useCallback((dropId: string, count: number) => {
+    setDecryptedItems((prev) =>
+      prev.map((item) =>
+        item.record.id === dropId && item.record.activeShareCount !== count
+          ? {
+              ...item,
+              record: { ...item.record, activeShareCount: count },
+            }
+          : item,
+      ),
+    );
+  }, []);
+
   return (
     <div className="space-y-6 sm:space-y-7 w-full">
       <DropsHeader
@@ -745,18 +758,7 @@ export const DropsView: React.FC<DropsViewProps> = ({
         item={shareItem}
         vault={unlockedVault}
         onClose={() => setShareItem(null)}
-        onSharesChanged={(dropId, count) => {
-          setDecryptedItems((prev) =>
-            prev.map((item) =>
-              item.record.id === dropId
-                ? {
-                    ...item,
-                    record: { ...item.record, activeShareCount: count },
-                  }
-                : item,
-            ),
-          );
-        }}
+        onSharesChanged={handleSharesChanged}
       />
     </div>
   );

@@ -6,6 +6,7 @@ import {
   LuDownload,
   LuExternalLink,
   LuLoader,
+  LuMessageSquare,
   LuShieldCheck,
 } from "react-icons/lu";
 import type { DropSharePayload } from "@/lib/dropbox/crypto";
@@ -55,13 +56,19 @@ export function ShareMetadataPanel({
           <h1 className="text-xl sm:text-2xl font-bold font-rethink text-white tracking-tight leading-snug wrap-break-word">
             {displayTitle}
           </h1>
+        </div>
 
-          {payload.note && (
-            <p className="text-xs sm:text-sm text-neutral-400 font-inter leading-relaxed">
+        {payload.note && (
+          <div className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] px-3.5 py-3 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300/90">
+              <LuMessageSquare className="w-3 h-3 shrink-0" />
+              <span>Note</span>
+            </div>
+            <p className="text-xs sm:text-sm text-neutral-100 font-inter leading-relaxed whitespace-pre-wrap wrap-break-word">
               {payload.note}
             </p>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Metadata List */}
         <div className="rounded-2xl bg-black/25 border border-white/5 divide-y divide-white/5 text-xs">
