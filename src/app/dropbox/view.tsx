@@ -20,6 +20,7 @@ import {
   LuFileText,
   LuLoaderCircle,
   LuCircleAlert,
+  LuRotateCw,
 } from "react-icons/lu";
 import {
   DROP_CHUNK_SIZE,
@@ -55,6 +56,8 @@ interface SessionDropItem {
   status: SessionDropStatus;
   progress: number;
   error?: string;
+  file?: File;
+  rawText?: string;
 }
 
 const MAX_DROP_FILE_BYTES = 500 * 1024 * 1024; // 500 MB (sliced into 8 MB raw parts)
@@ -115,7 +118,7 @@ export const DropView: React.FC<DropViewProps> = ({ vaultMetadata }) => {
   );
 
   const uploadSingleFile = useCallback(
-    async (file: File) => {
+    async (file: File, existingLocalId?: string) => {
       if (!unlockedVault || !authHash) return;
 
       const detectedType =
@@ -127,24 +130,36 @@ export const DropView: React.FC<DropViewProps> = ({ vaultMetadata }) => {
       const kind: DropDecryptedMeta["kind"] = resolvedMime.startsWith("image/")
         ? "image"
         : "file";
-      const localId = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
       if (file.size > MAX_DROP_FILE_BYTES) {
         toast.danger(`${file.name} exceeds 500 MB limit.`);
         return;
       }
 
-      setSessionDrops((prev) => [
-        {
-          localId,
-          label: `${file.name} (${formatBytes(file.size)})`,
-          kind,
-          hasFile: true,
+      const localId =
+        existingLocalId ||
+        `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
+      if (existingLocalId) {
+        updateSessionItem(existingLocalId, {
           status: "encrypting",
           progress: 0,
-        },
-        ...prev,
-      ]);
+          error: undefined,
+        });
+      } else {
+        setSessionDrops((prev) => [
+          {
+            localId,
+            label: `${file.name} (${formatBytes(file.size)})`,
+            kind,
+            hasFile: true,
+            status: "encrypting",
+            progress: 0,
+            file,
+          },
+          ...prev,
+        ]);
+      }
 
       try {
         const thumbDataUrl = await createLowResThumbnailDataUrl(
@@ -236,7 +251,11 @@ export const DropView: React.FC<DropViewProps> = ({ vaultMetadata }) => {
             throw new Error(errData?.error || "Failed to save drop.");
           }
 
-          updateSessionItem(localId, { status: "sent", progress: 100 });
+          updateSessionItem(localId, {
+            status: "sent",
+            progress: 100,
+            file: undefined,
+          });
           return;
         }
 
@@ -369,7 +388,11 @@ export const DropView: React.FC<DropViewProps> = ({ vaultMetadata }) => {
           throw new Error(errData?.error || "Failed to save sliced drop.");
         }
 
-        updateSessionItem(localId, { status: "sent", progress: 100 });
+        updateSessionItem(localId, {
+          status: "sent",
+          progress: 100,
+          file: undefined,
+        });
       } catch (err: any) {
         const cloudinaryMsg = err?.response?.data?.error?.message;
         const msg = cloudinaryMsg || err?.message || "Upload failed.";
@@ -461,6 +484,75 @@ export const DropView: React.FC<DropViewProps> = ({ vaultMetadata }) => {
     setSessionDrops([]);
   };
 
+  const submitTextDrop = useCallback(
+    async (cleanText: string, existingLocalId?: string) => {
+      if (!unlockedVault || !authHash) return;
+
+      const kind: DropDecryptedMeta["kind"] = isLikelyUrl(cleanText)
+        ? "link"
+        : "text";
+      const localId =
+        existingLocalId ||
+        `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      const label =
+        cleanText.length > 60 ? `${cleanText.slice(0, 60)}…` : cleanText;
+
+      if (existingLocalId) {
+        updateSessionItem(existingLocalId, {
+          status: "saving",
+          progress: 100,
+          error: undefined,
+        });
+      } else {
+        setSessionDrops((prev) => [
+          {
+            localId,
+            label,
+            kind,
+            hasFile: false,
+            status: "saving",
+            progress: 100,
+            rawText: cleanText,
+          },
+          ...prev,
+        ]);
+      }
+
+      try {
+        const meta: DropDecryptedMeta = {
+          kind,
+          text: cleanText,
+          createdAt: new Date().toISOString(),
+        };
+
+        const encryptedMeta = await encryptDropMeta(unlockedVault, meta);
+
+        const saveRes = await fetch("/api/dropbox", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            authHash,
+            encryptedMeta,
+            hasFile: false,
+          }),
+        });
+
+        if (!saveRes.ok) {
+          const errData = await saveRes.json().catch(() => ({}));
+          throw new Error(errData?.error || "Failed to save drop.");
+        }
+
+        updateSessionItem(localId, { status: "sent", rawText: undefined });
+        toast.success("Encrypted & dropped!");
+      } catch (err: any) {
+        const msg = err?.message || "Failed to drop note.";
+        updateSessionItem(localId, { status: "error", error: msg });
+        toast.danger(msg);
+      }
+    },
+    [unlockedVault, authHash, updateSessionItem],
+  );
+
   const handleSubmitTextDrop = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!unlockedVault || !authHash || isSubmittingText) return;
@@ -469,60 +561,34 @@ export const DropView: React.FC<DropViewProps> = ({ vaultMetadata }) => {
     if (!cleanText) return;
 
     setIsSubmittingText(true);
-    const kind: DropDecryptedMeta["kind"] = isLikelyUrl(cleanText)
-      ? "link"
-      : "text";
-    const localId = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-    const label =
-      cleanText.length > 60 ? `${cleanText.slice(0, 60)}…` : cleanText;
-
-    setSessionDrops((prev) => [
-      {
-        localId,
-        label,
-        kind,
-        hasFile: false,
-        status: "saving",
-        progress: 100,
-      },
-      ...prev,
-    ]);
     setText("");
-
     try {
-      const meta: DropDecryptedMeta = {
-        kind,
-        text: cleanText,
-        createdAt: new Date().toISOString(),
-      };
-
-      const encryptedMeta = await encryptDropMeta(unlockedVault, meta);
-
-      const saveRes = await fetch("/api/dropbox", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          authHash,
-          encryptedMeta,
-          hasFile: false,
-        }),
-      });
-
-      if (!saveRes.ok) {
-        const errData = await saveRes.json().catch(() => ({}));
-        throw new Error(errData?.error || "Failed to save drop.");
-      }
-
-      updateSessionItem(localId, { status: "sent" });
-      toast.success("Encrypted & dropped!");
-    } catch (err: any) {
-      const msg = err?.message || "Failed to drop note.";
-      updateSessionItem(localId, { status: "error", error: msg });
-      toast.danger(msg);
+      await submitTextDrop(cleanText);
     } finally {
       setIsSubmittingText(false);
     }
   };
+
+  const handleRetryItem = useCallback(
+    (item: SessionDropItem) => {
+      if (item.file) {
+        void uploadSingleFile(item.file, item.localId);
+      } else if (item.rawText) {
+        void submitTextDrop(item.rawText, item.localId);
+      }
+    },
+    [uploadSingleFile, submitTextDrop],
+  );
+
+  const retryableFailedItems = sessionDrops.filter(
+    (item) => item.status === "error" && Boolean(item.file || item.rawText),
+  );
+
+  const handleRetryAll = useCallback(() => {
+    retryableFailedItems.forEach((item) => {
+      handleRetryItem(item);
+    });
+  }, [retryableFailedItems, handleRetryItem]);
 
   return (
     <main className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-4 py-10 relative overflow-hidden">
@@ -809,9 +875,21 @@ export const DropView: React.FC<DropViewProps> = ({ vaultMetadata }) => {
                   exit={{ opacity: 0, y: 8 }}
                   className="rounded-2xl border border-neutral-800/80 bg-neutral-900/50 backdrop-blur-xl p-3.5 space-y-2"
                 >
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 px-1">
-                    Sent this session
-                  </p>
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                      Sent this session
+                    </p>
+                    {retryableFailedItems.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={handleRetryAll}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/8 hover:bg-white/15 border border-white/10 text-[11px] font-medium text-white transition-colors cursor-pointer"
+                      >
+                        <LuRotateCw className="w-2.5 h-2.5" />
+                        <span>Retry All ({retryableFailedItems.length})</span>
+                      </button>
+                    )}
+                  </div>
                   <div className="space-y-1.5">
                     {sessionDrops.map((item) => {
                       const Icon =
@@ -857,13 +935,25 @@ export const DropView: React.FC<DropViewProps> = ({ vaultMetadata }) => {
                                 <span>Sent</span>
                               </span>
                             ) : item.status === "error" ? (
-                              <span
-                                title={item.error}
-                                className="inline-flex items-center gap-1 text-[11px] text-red-400 shrink-0"
-                              >
-                                <LuCircleAlert className="w-3 h-3" />
-                                <span>Failed</span>
-                              </span>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span
+                                  title={item.error}
+                                  className="inline-flex items-center gap-1 text-[11px] text-red-400"
+                                >
+                                  <LuCircleAlert className="w-3 h-3" />
+                                  <span>Failed</span>
+                                </span>
+                                {(item.file || item.rawText) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRetryItem(item)}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/8 hover:bg-white/15 border border-white/10 text-[11px] font-medium text-white transition-colors cursor-pointer"
+                                  >
+                                    <LuRotateCw className="w-2.5 h-2.5" />
+                                    <span>Retry</span>
+                                  </button>
+                                )}
+                              </div>
                             ) : (
                               <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-300 shrink-0">
                                 <LuLoaderCircle className="w-3 h-3 animate-spin" />
