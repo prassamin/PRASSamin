@@ -225,3 +225,46 @@ model DropShare {
   @@index([expiresAt])
   @@map("drop_shares")
 }
+
+model ShortLink {
+  id            String           @id @default(cuid())
+  code          String           @unique
+  targetUrl     String           @db.Text @map("target_url")
+  title         String?
+  isActive      Boolean          @default(true) @map("is_active")
+  expiresAt     DateTime?        @map("expires_at")
+  maxClicks     Int?             @map("max_clicks")
+  totalClicks   Int              @default(0) @map("total_clicks")
+  uniqueClicks  Int              @default(0) @map("unique_clicks")
+  lastClickedAt DateTime?        @map("last_clicked_at")
+  clicks        ShortLinkClick[]
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  @@index([isActive, expiresAt])
+  @@map("short_links")
+}
+
+model ShortLinkClick {
+  id          String    @id @default(cuid())
+  shortLinkId String    @map("short_link_id")
+  shortLink   ShortLink @relation(fields: [shortLinkId], references: [id], onDelete: Cascade)
+  visitorHash String    @map("visitor_hash")
+  country     String?
+  city        String?
+  referrer    String?
+  utmSource   String?   @map("utm_source")
+  utmMedium   String?   @map("utm_medium")
+  utmCampaign String?   @map("utm_campaign")
+  device      String?
+  browser     String?
+  os          String?
+  isBot       Boolean   @default(false) @map("is_bot")
+  clickedAt   DateTime  @default(now()) @map("clicked_at")
+
+  @@index([shortLinkId, clickedAt])
+  @@index([shortLinkId, visitorHash])
+  @@index([shortLinkId, country])
+  @@index([shortLinkId, referrer])
+  @@map("short_link_clicks")
+}
