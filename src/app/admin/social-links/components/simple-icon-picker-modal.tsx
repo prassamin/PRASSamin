@@ -5,6 +5,7 @@ import { Modal, cn } from "@heroui/react";
 import * as siIcons from "react-icons/si";
 import * as luIcons from "react-icons/lu";
 import { LuSearch, LuX } from "react-icons/lu";
+import { Tooltip } from "@/components/ui/tooltip";
 
 const ALL_ICONS_MAP: Record<
   string,
@@ -142,23 +143,30 @@ export const SimpleIconPickerModal: React.FC<SimpleIconPickerModalProps> = ({
                   if (!IconComp) return null;
                   const cleanLabel = name.replace(/^(Si|Lu)/, "");
                   return (
-                    <button
+                    <Tooltip
                       key={name}
-                      type="button"
-                      title={cleanLabel}
-                      onClick={(e) => {
-                        const svg = extractCleanSvg(e.currentTarget);
-                        if (svg) {
-                          onSelect(svg, name);
-                          onClose();
-                        }
-                      }}
-                      className={cn(
-                        "h-10 rounded-xl border border-white/6 bg-white/[0.03] hover:bg-white/12 hover:border-white/20 text-neutral-300 hover:text-white flex items-center justify-center transition-all cursor-pointer",
-                      )}
+                      content={cleanLabel}
+                      placement="top"
+                      noDelay
+                      triggerClassName="w-full block"
                     >
-                      <IconComp className="w-4 h-4" />
-                    </button>
+                      <button
+                        type="button"
+                        aria-label={cleanLabel}
+                        onClick={(e) => {
+                          const svg = extractCleanSvg(e.currentTarget);
+                          if (svg) {
+                            onSelect(svg, name);
+                            onClose();
+                          }
+                        }}
+                        className={cn(
+                          "w-full h-10 rounded-xl border border-white/6 bg-white/[0.03] hover:bg-white/12 hover:border-white/20 text-neutral-300 hover:text-white flex items-center justify-center transition-all cursor-pointer",
+                        )}
+                      >
+                        <IconComp className="w-4 h-4" />
+                      </button>
+                    </Tooltip>
                   );
                 })}
               </div>

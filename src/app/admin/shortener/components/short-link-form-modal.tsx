@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Switch, toast } from "@heroui/react";
 import { LuShuffle, LuX } from "react-icons/lu";
+import { Tooltip } from "@/components/ui/tooltip";
 import { saveShortLinkAction } from "../actions";
 import type { AdminShortLink } from "../types";
 
@@ -159,16 +160,17 @@ export const ShortLinkFormModal: React.FC<ShortLinkFormModalProps> = ({
                       className="h-full flex-1 min-w-0 bg-transparent px-3 text-xs sm:text-sm font-mono text-white placeholder:text-neutral-500 outline-none"
                     />
                   </div>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => setCode(generateClientSlug(6))}
-                    title="Generate random slug"
-                    className="h-10 px-3 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-neutral-200 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-medium shrink-0"
-                  >
-                    <LuShuffle className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Random</span>
-                  </button>
+                  <Tooltip content="Generate random slug" placement="top" noDelay>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setCode(generateClientSlug(6))}
+                      className="h-10 px-3 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-neutral-200 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-medium shrink-0"
+                    >
+                      <LuShuffle className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Random</span>
+                    </button>
+                  </Tooltip>
                 </div>
               </div>
 

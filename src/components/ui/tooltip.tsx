@@ -31,6 +31,7 @@ type TooltipProps = React.ComponentPropsWithRef<typeof TooltipPrimitive> & {
     TooltipContentProps,
     "children" | "placement" | "showArrow"
   >;
+  triggerClassName?: string;
 };
 
 export const Tooltip: React.FC<TooltipProps> = ({
@@ -42,6 +43,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   delay,
   closeDelay,
   contentProps,
+  triggerClassName,
   ...props
 }) => {
   return (
@@ -50,7 +52,9 @@ export const Tooltip: React.FC<TooltipProps> = ({
       closeDelay={closeDelay || (noDelay ? 0 : 100)}
       {...props}
     >
-      <TooltipPrimitive.Trigger>{children}</TooltipPrimitive.Trigger>
+      <TooltipPrimitive.Trigger className={triggerClassName}>
+        {children}
+      </TooltipPrimitive.Trigger>
       <TooltipPrimitive.Content
         {...contentProps}
         data-slot="tooltip-content"

@@ -9,6 +9,7 @@ export interface AdminShortLink {
   totalClicks: number;
   uniqueClicks: number;
   lastClickedAt: string | null;
+  linkedSocialLabel: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -8,6 +8,7 @@ import { Prisma } from "~/generated/prisma/client";
 import { SESSION_COOKIE_NAME } from "@/config";
 import { AUTH_PUBLIC_KEY } from "@/config/env";
 import { db } from "@/lib/db";
+import { extractGoCode } from "@/app/admin/social-links/queries";
 import type {
   AnalyticsBreakdownItem,
   ShortLinkAnalyticsData,
@@ -153,6 +154,29 @@ export async function deleteShortLinkAction(
   id: string,
 ): Promise<{ success: boolean }> {
   await requireAdminSession();
+
+  const existing = await db.shortLink.findUnique({
+    where: { id },
+    select: { code: true },
+  });
+  if (!existing) {
+    throw new Error("Short link not found.");
+  }
+
+  const candidates = await db.socialLink.findMany({
+    where: { url: { startsWith: `/go/${existing.code}` } },
+    select: { url: true, label: true },
+  });
+
+  const linkedSocial = candidates.find(
+    (s) => extractGoCode(s.url) === existing.code,
+  );
+  if (linkedSocial) {
+    throw new Error(
+      `Cannot delete /go/${existing.code} because it is linked to social link "${linkedSocial.label}". Delete it from Social Links instead.`,
+    );
+  }
+
   await db.shortLink.delete({ where: { id } });
   revalidatePath("/admin/shortener");
   return { success: true };

@@ -35,6 +35,7 @@ import {
 } from "react-icons/lu";
 import { useConfirm } from "@/providers/confirm-provider";
 import { SiteLinkIcon } from "@/components/site-link-icon";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   deleteSocialLinkAction,
   reorderPlacementsAction,
@@ -153,36 +154,48 @@ const SocialLinkCard: React.FC<SocialLinkCardProps> = ({
         onPointerDown={(e) => e.stopPropagation()}
         className="flex items-center justify-end gap-1.5 shrink-0"
       >
-        <Switch
-          size="sm"
-          isSelected={link.isActive}
-          onChange={(checked) => onToggleActive(link, checked)}
-          aria-label={`Toggle ${link.label}`}
+        <Tooltip
+          content={link.isActive ? "Pause social link" : "Activate social link"}
+          placement="top"
+          noDelay
         >
-          <Switch.Content>
-            <Switch.Control className="[:not([data-selected])>&]:bg-neutral-700">
-              <Switch.Thumb />
-            </Switch.Control>
-          </Switch.Content>
-        </Switch>
+          <span className="inline-flex">
+            <Switch
+              size="sm"
+              isSelected={link.isActive}
+              onChange={(checked) => onToggleActive(link, checked)}
+              aria-label={`Toggle ${link.label}`}
+            >
+              <Switch.Content>
+                <Switch.Control className="[:not([data-selected])>&]:bg-neutral-700">
+                  <Switch.Thumb />
+                </Switch.Control>
+              </Switch.Content>
+            </Switch>
+          </span>
+        </Tooltip>
 
-        <button
-          type="button"
-          onClick={() => onEdit(link)}
-          aria-label="Edit link"
-          className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
-        >
-          <LuPencil className="w-3.5 h-3.5" />
-        </button>
+        <Tooltip content="Edit link" placement="top" noDelay>
+          <button
+            type="button"
+            onClick={() => onEdit(link)}
+            aria-label="Edit link"
+            className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+          >
+            <LuPencil className="w-3.5 h-3.5" />
+          </button>
+        </Tooltip>
 
-        <button
-          type="button"
-          onClick={() => onDelete(link)}
-          aria-label="Delete link"
-          className="p-2 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer"
-        >
-          <LuTrash2 className="w-3.5 h-3.5" />
-        </button>
+        <Tooltip content="Delete link" placement="top" noDelay>
+          <button
+            type="button"
+            onClick={() => onDelete(link)}
+            aria-label="Delete link"
+            className="p-2 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer"
+          >
+            <LuTrash2 className="w-3.5 h-3.5" />
+          </button>
+        </Tooltip>
       </div>
     </div>
   );
@@ -455,17 +468,18 @@ export const LinksView: React.FC<LinksViewProps> = ({ initialLinks }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            title="Refresh social links"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neutral-800/60 border border-white/5 text-neutral-300 hover:text-white hover:bg-neutral-800/90 text-xs font-medium transition-colors cursor-pointer"
-          >
-            <LuRefreshCw
-              className={cn("w-3.5 h-3.5", isRefreshing && "animate-spin")}
-            />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
+          <Tooltip content="Refresh social links" placement="top" noDelay>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neutral-800/60 border border-white/5 text-neutral-300 hover:text-white hover:bg-neutral-800/90 text-xs font-medium transition-colors cursor-pointer"
+            >
+              <LuRefreshCw
+                className={cn("w-3.5 h-3.5", isRefreshing && "animate-spin")}
+              />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+          </Tooltip>
 
           <button
             type="button"

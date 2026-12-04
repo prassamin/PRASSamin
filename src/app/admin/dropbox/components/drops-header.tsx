@@ -20,6 +20,7 @@ import {
 import { useDropboxStore } from "../store/use-dropbox-store";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/providers/confirm-provider";
+import { Tooltip } from "@/components/ui/tooltip";
 import { deleteDropsBulkAction, resetDropVaultAction } from "../actions";
 
 export const DropsHeader = () => {
@@ -251,17 +252,18 @@ export const DropsHeader = () => {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={onRefresh}
-                title="Refresh drops"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/4 border border-white/8 text-neutral-300 hover:text-white hover:bg-white/8 text-xs font-medium transition-colors cursor-pointer"
-              >
-                <LuRefreshCw
-                  className={cn("w-3.5 h-3.5", isRefreshing && "animate-spin")}
-                />
-                <span className="hidden sm:inline">Refresh</span>
-              </button>
+              <Tooltip content="Refresh drops" placement="top" noDelay>
+                <button
+                  type="button"
+                  onClick={onRefresh}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/4 border border-white/8 text-neutral-300 hover:text-white hover:bg-white/8 text-xs font-medium transition-colors cursor-pointer"
+                >
+                  <LuRefreshCw
+                    className={cn("w-3.5 h-3.5", isRefreshing && "animate-spin")}
+                  />
+                  <span className="hidden sm:inline">Refresh</span>
+                </button>
+              </Tooltip>
 
               <button
                 type="button"

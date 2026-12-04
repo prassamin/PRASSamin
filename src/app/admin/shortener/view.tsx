@@ -17,6 +17,7 @@ import {
   LuTrash2,
 } from "react-icons/lu";
 import { useConfirm } from "@/providers/confirm-provider";
+import { Tooltip } from "@/components/ui/tooltip";
 import { deleteShortLinkAction, toggleShortLinkActiveAction } from "./actions";
 import type { AdminShortLink } from "./types";
 import { ShortLinkFormModal } from "./components/short-link-form-modal";
@@ -101,6 +102,13 @@ export const ShortenerView: React.FC<ShortenerViewProps> = ({
   };
 
   const handleDelete = (link: AdminShortLink) => {
+    if (link.linkedSocialLabel) {
+      toast.danger(
+        `Linked to social link "${link.linkedSocialLabel}". Delete it from Social Links instead.`,
+      );
+      return;
+    }
+
     confirm({
       title: "Delete Short Link?",
       description: `Permanently delete /go/${link.code} and all ${link.totalClicks} recorded click events?`,
@@ -138,17 +146,18 @@ export const ShortenerView: React.FC<ShortenerViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            title="Refresh short links"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neutral-800/60 border border-white/5 text-neutral-300 hover:text-white hover:bg-neutral-800/90 text-xs font-medium transition-colors cursor-pointer"
-          >
-            <LuRefreshCw
-              className={cn("w-3.5 h-3.5", isRefreshing && "animate-spin")}
-            />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
+          <Tooltip content="Refresh short links" placement="top" noDelay>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neutral-800/60 border border-white/5 text-neutral-300 hover:text-white hover:bg-neutral-800/90 text-xs font-medium transition-colors cursor-pointer"
+            >
+              <LuRefreshCw
+                className={cn("w-3.5 h-3.5", isRefreshing && "animate-spin")}
+              />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+          </Tooltip>
 
           <button
             type="button"
@@ -315,39 +324,75 @@ export const ShortenerView: React.FC<ShortenerViewProps> = ({
                       <span>Analytics</span>
                     </button>
 
-                    <Switch
-                      size="sm"
-                      isSelected={link.isActive}
-                      onChange={(checked) => handleToggleActive(link, checked)}
-                      aria-label={`Toggle /go/${link.code}`}
+                    <Tooltip
+                      content={
+                        link.isActive ? "Pause short link" : "Activate short link"
+                      }
+                      placement="top"
+                      noDelay
                     >
-                      <Switch.Content>
-                        <Switch.Control className="[:not([data-selected])>&]:bg-neutral-700">
-                          <Switch.Thumb />
-                        </Switch.Control>
-                      </Switch.Content>
-                    </Switch>
+                      <span className="inline-flex">
+                        <Switch
+                          size="sm"
+                          isSelected={link.isActive}
+                          onChange={(checked) =>
+                            handleToggleActive(link, checked)
+                          }
+                          aria-label={`Toggle /go/${link.code}`}
+                        >
+                          <Switch.Content>
+                            <Switch.Control className="[:not([data-selected])>&]:bg-neutral-700">
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
+                        </Switch>
+                      </span>
+                    </Tooltip>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingLink(link);
-                        setFormOpen(true);
-                      }}
-                      aria-label="Edit short link"
-                      className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
-                    >
-                      <LuPencil className="w-3.5 h-3.5" />
-                    </button>
+                    <Tooltip content="Edit short link" placement="top" noDelay>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingLink(link);
+                          setFormOpen(true);
+                        }}
+                        aria-label="Edit short link"
+                        className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+                      >
+                        <LuPencil className="w-3.5 h-3.5" />
+                      </button>
+                    </Tooltip>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(link)}
-                      aria-label="Delete short link"
-                      className="p-2 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer"
+                    <Tooltip
+                      content={
+                        link.linkedSocialLabel
+                          ? `Linked to social link "${link.linkedSocialLabel}"`
+                          : "Delete short link"
+                      }
+                      placement="top"
+                      noDelay
                     >
-                      <LuTrash2 className="w-3.5 h-3.5" />
-                    </button>
+                      <span className="inline-flex">
+                        <button
+                          type="button"
+                          disabled={Boolean(link.linkedSocialLabel)}
+                          onClick={() => handleDelete(link)}
+                          aria-label={
+                            link.linkedSocialLabel
+                              ? `Cannot delete short link linked to ${link.linkedSocialLabel}`
+                              : "Delete short link"
+                          }
+                          className={cn(
+                            "p-2 rounded-lg transition-colors",
+                            link.linkedSocialLabel
+                              ? "text-neutral-600 opacity-35 cursor-not-allowed"
+                              : "text-neutral-400 hover:text-red-400 hover:bg-red-500/15 cursor-pointer",
+                          )}
+                        >
+                          <LuTrash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </span>
+                    </Tooltip>
                   </div>
                 </div>
               ))}

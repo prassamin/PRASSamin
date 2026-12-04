@@ -18,6 +18,7 @@ import {
   LuVideo,
 } from "react-icons/lu";
 import { IoPlayOutline } from "react-icons/io5";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   detectTypeFromBlob,
   formatItemTypeLabel,
@@ -397,65 +398,81 @@ export const DropMasonryGrid = () => {
 
               <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                 {meta?.text && (
-                  <button
-                    type="button"
-                    title="Copy"
-                    onClick={() => onCopyText(record.id, meta.text || "")}
-                    className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+                  <Tooltip
+                    content={isCopied ? "Copied" : "Copy"}
+                    placement="top"
+                    noDelay
                   >
-                    {isCopied ? (
-                      <LuCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    ) : (
-                      <LuCopy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                    <button
+                      type="button"
+                      aria-label="Copy"
+                      onClick={() => onCopyText(record.id, meta.text || "")}
+                      className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+                    >
+                      {isCopied ? (
+                        <LuCheck className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <LuCopy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </Tooltip>
                 )}
 
                 {record.hasFile && meta?.fileKeyHex && (
-                  <button
-                    type="button"
-                    title="Download"
-                    disabled={isBusy}
-                    onClick={() => onDownloadFile(item)}
-                    className="p-1.5 rounded-lg text-accent hover:bg-accent/15 transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <LuDownload className="w-3.5 h-3.5" />
-                  </button>
+                  <Tooltip content="Download" placement="top" noDelay>
+                    <span className="inline-flex">
+                      <button
+                        type="button"
+                        aria-label="Download"
+                        disabled={isBusy}
+                        onClick={() => onDownloadFile(item)}
+                        className="p-1.5 rounded-lg text-accent hover:bg-accent/15 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <LuDownload className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  </Tooltip>
                 )}
 
                 {meta && (
-                  <button
-                    type="button"
-                    title={
+                  <Tooltip
+                    content={
                       (record.activeShareCount ?? 0) > 0
                         ? `${record.activeShareCount} active share link${record.activeShareCount === 1 ? "" : "s"}`
                         : "Share"
                     }
-                    onClick={() => onShareDrop(item)}
-                    aria-label="Share drop"
-                    className={cn(
-                      "relative p-1.5 rounded-lg transition-colors cursor-pointer",
-                      (record.activeShareCount ?? 0) > 0
-                        ? "text-emerald-400 hover:bg-emerald-500/15"
-                        : "text-neutral-400 hover:text-accent hover:bg-accent/15",
-                    )}
+                    placement="top"
+                    noDelay
                   >
-                    <LuShare2 className="w-3.5 h-3.5" />
-                    {(record.activeShareCount ?? 0) > 0 && (
-                      <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 ring-1 ring-neutral-900" />
-                    )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => onShareDrop(item)}
+                      aria-label="Share drop"
+                      className={cn(
+                        "relative p-1.5 rounded-lg transition-colors cursor-pointer",
+                        (record.activeShareCount ?? 0) > 0
+                          ? "text-emerald-400 hover:bg-emerald-500/15"
+                          : "text-neutral-400 hover:text-accent hover:bg-accent/15",
+                      )}
+                    >
+                      <LuShare2 className="w-3.5 h-3.5" />
+                      {(record.activeShareCount ?? 0) > 0 && (
+                        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 ring-1 ring-neutral-900" />
+                      )}
+                    </button>
+                  </Tooltip>
                 )}
 
-                <button
-                  type="button"
-                  title="Delete"
-                  onClick={() => onDeleteDrop(item)}
-                  aria-label="Delete drop"
-                  className="p-1.5 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer"
-                >
-                  <LuTrash2 className="w-3.5 h-3.5" />
-                </button>
+                <Tooltip content="Delete" placement="top" noDelay>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteDrop(item)}
+                    aria-label="Delete drop"
+                    className="p-1.5 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer"
+                  >
+                    <LuTrash2 className="w-3.5 h-3.5" />
+                  </button>
+                </Tooltip>
               </div>
             </div>
           </div>
