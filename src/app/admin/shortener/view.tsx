@@ -8,6 +8,7 @@ import {
   LuCheck,
   LuCopy,
   LuExternalLink,
+  LuMousePointerClick,
   LuPencil,
   LuPlus,
   LuRefreshCw,
@@ -16,10 +17,7 @@ import {
   LuTrash2,
 } from "react-icons/lu";
 import { useConfirm } from "@/providers/confirm-provider";
-import {
-  deleteShortLinkAction,
-  toggleShortLinkActiveAction,
-} from "./actions";
+import { deleteShortLinkAction, toggleShortLinkActiveAction } from "./actions";
 import type { AdminShortLink } from "./types";
 import { ShortLinkFormModal } from "./components/short-link-form-modal";
 import { ShortLinkAnalyticsModal } from "./components/short-link-analytics-modal";
@@ -144,7 +142,7 @@ export const ShortenerView: React.FC<ShortenerViewProps> = ({
             type="button"
             onClick={handleRefresh}
             title="Refresh short links"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/4 border border-white/8 text-neutral-300 hover:text-white hover:bg-white/8 text-xs font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neutral-800/60 border border-white/5 text-neutral-300 hover:text-white hover:bg-neutral-800/90 text-xs font-medium transition-colors cursor-pointer"
           >
             <LuRefreshCw
               className={cn("w-3.5 h-3.5", isRefreshing && "animate-spin")}
@@ -218,11 +216,11 @@ export const ShortenerView: React.FC<ShortenerViewProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search slug, URL, or title..."
-                className="h-10 w-full rounded-xl border border-white/8 bg-neutral-900/60 pl-10 pr-4 text-xs sm:text-sm text-white placeholder:text-neutral-500 outline-none focus:border-white/25"
+                className="h-10 w-full rounded-xl border border-white/5 bg-neutral-800/60 pl-10 pr-4 text-xs sm:text-sm text-white placeholder:text-neutral-500 outline-none focus:border-white/15"
               />
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-neutral-900/60 border border-white/8 self-start">
+            <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-neutral-800/60 border border-white/5 self-start">
               {(["ALL", "ACTIVE", "PAUSED"] as const).map((tab) => (
                 <button
                   key={tab}
@@ -261,10 +259,10 @@ export const ShortenerView: React.FC<ShortenerViewProps> = ({
                 <div
                   key={link.id}
                   className={cn(
-                    "group rounded-2xl border bg-neutral-900/60 hover:bg-neutral-900/90 px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-200",
+                    "group rounded-2xl border bg-neutral-800/60 px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-200",
                     link.isActive
-                      ? "border-white/8 hover:border-white/18"
-                      : "border-white/5 opacity-60",
+                      ? "border-white/5 hover:bg-neutral-800/90 hover:border-white/8"
+                      : "opacity-50",
                   )}
                 >
                   <div className="min-w-0 flex-1 space-y-1.5">
@@ -299,9 +297,9 @@ export const ShortenerView: React.FC<ShortenerViewProps> = ({
                         <span className="truncate">{link.targetUrl}</span>
                         <LuExternalLink className="w-2.5 h-2.5 shrink-0" />
                       </a>
-                      <span>·</span>
-                      <span className="text-neutral-300 font-medium">
-                        {link.totalClicks} clicks
+                      <span className="inline-flex items-center gap-1 text-neutral-300 shrink-0">
+                        <LuMousePointerClick className="w-3 h-3" />
+                        {link.totalClicks}
                       </span>
                     </div>
                   </div>

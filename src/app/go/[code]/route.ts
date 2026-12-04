@@ -42,14 +42,21 @@ export async function GET(
 
   const reqHeaders = new Headers(request.headers);
   const searchParams = new URLSearchParams(request.nextUrl.searchParams);
+  const isPrefetch =
+    reqHeaders.get("purpose") === "prefetch" ||
+    reqHeaders.get("sec-purpose") === "prefetch" ||
+    reqHeaders.has("next-router-prefetch") ||
+    reqHeaders.has("x-middleware-prefetch");
 
-  after(async () => {
-    await recordShortLinkClick({
-      shortLinkId: link.id,
-      headers: reqHeaders,
-      searchParams,
+  if (!isPrefetch) {
+    after(async () => {
+      await recordShortLinkClick({
+        shortLinkId: link.id,
+        headers: reqHeaders,
+        searchParams,
+      });
     });
-  });
+  }
 
   return NextResponse.redirect(link.targetUrl, {
     status: 307,
