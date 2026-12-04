@@ -226,6 +226,39 @@ model DropShare {
   @@map("drop_shares")
 }
 
+enum LinkTarget {
+  GLOBAL
+  LINK_IN_BIO
+}
+
+model SocialLink {
+  id         String          @id @default(cuid())
+  label      String
+  username   String?
+  url        String
+  icon       String
+  isActive   Boolean         @default(true) @map("is_active")
+  clicks     Int             @default(0)
+  placements LinkPlacement[]
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@map("social_links")
+}
+
+model LinkPlacement {
+  id           String     @id @default(cuid())
+  socialLinkId String     @map("social_link_id")
+  socialLink   SocialLink @relation(fields: [socialLinkId], references: [id], onDelete: Cascade)
+  target       LinkTarget
+  order        Int        @default(0)
+
+  @@unique([socialLinkId, target])
+  @@index([target, order])
+  @@map("link_placements")
+}
+
 model ShortLink {
   id            String           @id @default(cuid())
   code          String           @unique

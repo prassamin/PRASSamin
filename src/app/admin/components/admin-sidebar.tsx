@@ -100,6 +100,11 @@ const mainNavItems: NavItem[] = [
     icon: PiPackage,
   },
   {
+    title: "Social Links",
+    href: "/admin/social-links",
+    icon: LuLink2,
+  },
+  {
     title: "Shortener",
     href: "/admin/shortener",
     icon: LuScissors,
