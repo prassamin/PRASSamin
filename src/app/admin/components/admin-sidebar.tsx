@@ -12,6 +12,8 @@ import {
   LuFolderOpen,
   LuLogOut,
   LuKeyRound,
+  LuLink2,
+  LuScissors,
   LuUser,
   LuPlug,
 } from "react-icons/lu";
@@ -96,6 +98,11 @@ const mainNavItems: NavItem[] = [
     title: "Dropbox",
     href: "/admin/dropbox",
     icon: PiPackage,
+  },
+  {
+    title: "Shortener",
+    href: "/admin/shortener",
+    icon: LuScissors,
   },
   {
     title: "Testimonials",
