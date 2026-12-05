@@ -15,6 +15,7 @@ import { getBlogs } from "@/lib/get-blogs";
 import { getOwnerCached, toPublicOwner } from "@/lib/github";
 import { getSiteLinks } from "@/lib/get-site-links";
 import { getOrigin } from "@/lib/url";
+import { CREATOR_LINK } from "@/config";
 
 type Props = Promise<{ slug?: string[] }>;
 
@@ -93,9 +94,64 @@ const BlogPage = async ({ params }: { params: Props }) => {
   const tags: string[] = page.data.tags || [];
 
   const tocItems: RailTocItem[] = blogMeta[fSlug]?.toc ?? [];
+  const postUrl = `${origin}/blogs/${fSlug}`;
+
+  const blogJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: page.data.title,
+    description: page.data.description,
+    url: postUrl,
+    mainEntityOfPage: postUrl,
+    ...(page.data.thumbnail ? { image: page.data.thumbnail } : {}),
+    ...(page.data.createdAt
+      ? { datePublished: new Date(page.data.createdAt).toISOString() }
+      : {}),
+    ...(page.data.updatedAt
+      ? { dateModified: new Date(page.data.updatedAt).toISOString() }
+      : {}),
+    ...(tags.length > 0 ? { keywords: tags.join(", ") } : {}),
+    author: {
+      "@type": "Person",
+      name: owner?.name || "PRAS Samin",
+      url: CREATOR_LINK,
+    },
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: origin },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Blogs",
+        item: `${origin}/blogs`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: page.data.title,
+        item: postUrl,
+      },
+    ],
+  };
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(blogJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <main className="relative min-h-screen bg-neutral-950 text-neutral-100">
         <section className="relative isolate">
           {/* Ambient Banner Cover Image */}
@@ -297,7 +353,9 @@ export async function generateMetadata(props: {
 
   if (page.slugs.length === 0) {
     return metatag({
-      title: `Blogs`,
+      title: "Blogs",
+      description:
+        "Technical articles, engineering guides, and yearly retrospectives by PRAS Samin.",
       robots: "index, follow",
     });
   }
@@ -306,6 +364,16 @@ export async function generateMetadata(props: {
     title: `${page.data.title}`,
     description: page.data.description,
     image: page.data.thumbnail,
+    keywords: page.data.tags,
+    type: "article",
+    publishedTime: page.data.createdAt
+      ? new Date(page.data.createdAt).toISOString()
+      : undefined,
+    modifiedTime: page.data.updatedAt
+      ? new Date(page.data.updatedAt).toISOString()
+      : undefined,
+    authors: ["PRAS Samin"],
+    tags: page.data.tags,
     robots: "index, follow",
   });
 }

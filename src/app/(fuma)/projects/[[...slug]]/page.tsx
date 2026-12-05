@@ -15,6 +15,8 @@ import ProjectsView from "../view";
 import { BiSolidCategoryAlt } from "react-icons/bi";
 import { SiGithub } from "react-icons/si";
 import { getStack } from "@/lib/stacks";
+import { getOrigin } from "@/lib/url";
+import { CREATOR_LINK } from "@/config";
 
 type Props = Promise<{ slug?: string[] }>;
 
@@ -41,9 +43,67 @@ const ProjectPage = async ({ params }: { params: Props }) => {
   const MDX = page.data.body;
 
   const tocItems: RailTocItem[] = projectMeta[fSlug]?.toc ?? [];
+  const origin = await getOrigin();
+  const projectUrl = `${origin}/projects/${fSlug}`;
+
+  const projectJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    name: page.data.title,
+    description: page.data.description,
+    url: projectUrl,
+    ...(page.data.thumbnail ? { image: page.data.thumbnail } : {}),
+    ...(page.data.github ? { codeRepository: page.data.github } : {}),
+    ...(page.data.tools?.length
+      ? { programmingLanguage: page.data.tools }
+      : {}),
+    ...(page.data.createdAt
+      ? { dateCreated: new Date(page.data.createdAt).toISOString() }
+      : {}),
+    ...(page.data.updatedAt
+      ? { dateModified: new Date(page.data.updatedAt).toISOString() }
+      : {}),
+    author: {
+      "@type": "Person",
+      name: "PRAS Samin",
+      url: CREATOR_LINK,
+    },
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: origin },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Projects",
+        item: `${origin}/projects`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: page.data.title,
+        item: projectUrl,
+      },
+    ],
+  };
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(projectJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <main className="relative min-h-screen bg-neutral-950 text-neutral-100">
         <section className="relative isolate">
           {/* Blueprint Wireframe & Crumpled Paper Background */}
@@ -173,7 +233,9 @@ export async function generateMetadata(props: { params: Props }) {
 
   if (page.slugs.length === 0) {
     return metatag({
-      title: `Projects`,
+      title: "Projects",
+      description:
+        "Open-source libraries, CLIs, and web applications built by PRAS Samin.",
       robots: "index, follow",
     });
   }
@@ -182,6 +244,7 @@ export async function generateMetadata(props: { params: Props }) {
     title: `${page?.data.title}`,
     description: page?.data.description,
     image: page?.data.thumbnail,
+    keywords: page?.data.tools,
     robots: "index, follow",
   });
 }

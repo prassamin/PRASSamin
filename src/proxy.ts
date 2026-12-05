@@ -38,6 +38,14 @@ export default async function proxy(request: NextRequest) {
   headers.set(ORIGIN_HEADER, origin);
   headers.set(CURRENT_URL_HEADER, fullUrl);
 
+  const mdMatch = pathname.match(/^\/(blogs|projects)\/(.+)\.md$/);
+  if (mdMatch) {
+    const [, type, slug] = mdMatch;
+    return NextResponse.rewrite(new URL(`/api/llms/${type}/${slug}`, request.url), {
+      request: { headers },
+    });
+  }
+
   if (isDonationRoute(request) && !isDonationEnabled()) {
     return NextResponse.rewrite(new URL("/not-found", request.url), {
       request: { headers },

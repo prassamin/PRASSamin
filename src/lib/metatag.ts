@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { getCurrentUrl } from "./url";
-import { META_KEYWORDS } from "@/config";
+import { APP_NAME, META_KEYWORDS } from "@/config";
 
 export const metatag = async ({
   title,
@@ -8,44 +8,81 @@ export const metatag = async ({
   keywords = [],
   image,
   description,
+  type = "website",
+  publishedTime,
+  modifiedTime,
+  authors,
+  tags,
 }: {
   title: string;
   robots?: string;
   keywords?: string[];
   image?: string;
   description?: string;
+  type?: "website" | "article";
+  publishedTime?: string;
+  modifiedTime?: string;
+  authors?: string[];
+  tags?: string[];
 }) => {
   const url = new URL(await getCurrentUrl());
-  const thumbnail = image || `${url.origin}/favicons/favicon-512x512-maskable.png`;
+  const canonicalUrl = `${url.origin}${url.pathname}`;
+  const thumbnail =
+    image || `${url.origin}/favicons/favicon-512x512-maskable.png`;
 
-  const margedkeywords: string[] = META_KEYWORDS.concat(keywords);
+  const mergedKeywords: string[] = Array.from(
+    new Set(META_KEYWORDS.concat(keywords)),
+  );
+
+  const openGraph: NonNullable<Metadata["openGraph"]> =
+    type === "article"
+      ? {
+          title,
+          url: canonicalUrl,
+          siteName: APP_NAME,
+          images: [
+            {
+              url: thumbnail,
+              width: 1200,
+              height: 630,
+            },
+          ],
+          locale: "en_US",
+          type: "article",
+          ...(publishedTime ? { publishedTime } : {}),
+          ...(modifiedTime ? { modifiedTime } : {}),
+          ...(authors?.length ? { authors } : {}),
+          ...(tags?.length ? { tags } : {}),
+        }
+      : {
+          title,
+          url: canonicalUrl,
+          siteName: APP_NAME,
+          images: [
+            {
+              url: thumbnail,
+              width: 1200,
+              height: 630,
+            },
+          ],
+          locale: "en_US",
+          type: "website",
+        };
 
   const m: Metadata = {
-    title: title,
-    keywords: margedkeywords,
-    openGraph: {
-      title: title,
-      url: url,
-      siteName: title,
-      images: [
-        {
-          url: thumbnail,
-          width: 1200,
-          height: 630,
-        },
-      ],
-      locale: "en_US",
-      type: "website",
-    },
+    title,
+    keywords: mergedKeywords,
+    openGraph,
     twitter: {
-      title: title,
+      card: "summary_large_image",
+      title,
       images: [thumbnail],
     },
     alternates: {
-      canonical: url,
-      languages: { "en-US": url },
+      canonical: canonicalUrl,
+      languages: { "en-US": canonicalUrl },
     },
-    robots: robots,
+    robots,
   };
 
   if (description) {

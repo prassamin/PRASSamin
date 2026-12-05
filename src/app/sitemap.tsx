@@ -3,8 +3,8 @@ import { getOrigin } from "@/lib/url";
 import { MetadataRoute } from "next";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const blogs = source.getPages();
-  const projects = projectSource.getPages();
+  const blogs = source.getPages().filter((b) => b.slugs.length > 0);
+  const projects = projectSource.getPages().filter((p) => p.slugs.length > 0);
   const origin = await getOrigin();
 
   return [
@@ -19,18 +19,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${origin}/contact`,
+      url: `${origin}/projects`,
       lastModified: new Date(),
       priority: 0.9,
     },
+    {
+      url: `${origin}/blogs`,
+      lastModified: new Date(),
+      priority: 0.9,
+    },
+    {
+      url: `${origin}/resume`,
+      lastModified: new Date(),
+      priority: 0.8,
+    },
     ...blogs.map((blog) => ({
       url: `${origin}${blog.url}`,
-      lastModified: blog.data.updatedAt,
+      lastModified: blog.data.updatedAt || blog.data.createdAt || new Date(),
       priority: 0.8,
     })),
     ...projects.map((project) => ({
       url: `${origin}${project.url}`,
-      lastModified: project.data.updatedAt,
+      lastModified:
+        project.data.updatedAt || project.data.createdAt || new Date(),
       priority: 0.8,
     })),
   ];

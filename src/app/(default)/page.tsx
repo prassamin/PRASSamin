@@ -2,6 +2,8 @@ import { getBlogs } from "@/lib/get-blogs";
 import HomeView from "./home/view";
 import { getProjects } from "@/lib/get-projects";
 import { metatag } from "@/lib/metatag";
+import { APP_NAME, CREATOR_LINK, META_DESCRIPTION } from "@/config";
+import { getOrigin } from "@/lib/url";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { TestimonialType } from "@/types";
@@ -60,15 +62,37 @@ export default async function Home() {
   );
 
   blogs.blogs = blogs.blogs.filter((blog) => !ignoreSlugs.has(blog.slug));
+  const origin = await getOrigin();
+
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: APP_NAME,
+    url: origin,
+    description: META_DESCRIPTION,
+    author: {
+      "@type": "Person",
+      name: "PRAS Samin",
+      url: CREATOR_LINK,
+    },
+  };
 
   return (
-    <HomeView
-      projects={projects.projects.sort((a, b) => b.views - a.views)}
-      blogs={blogs.blogs.sort((a, b) => b.views - a.views).slice(0, 2)}
-      retros={retros}
-      mentalModels={mentalModels}
-      testimonials={testimonials}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <HomeView
+        projects={projects.projects.sort((a, b) => b.views - a.views)}
+        blogs={blogs.blogs.sort((a, b) => b.views - a.views).slice(0, 2)}
+        retros={retros}
+        mentalModels={mentalModels}
+        testimonials={testimonials}
+      />
+    </>
   );
 }
 

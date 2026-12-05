@@ -3,6 +3,7 @@ import { poppins, rethinkSans, inter } from "@/config/fonts";
 import { Metadata } from "next";
 import { RootProviders } from "@/providers/root-providers";
 import { getOwnerCached, toPublicOwner } from "@/lib/github";
+import { getSiteLinks } from "@/lib/get-site-links";
 import {
   APP_NAME,
   CREATOR,
@@ -75,8 +76,31 @@ export default async function RootLayout({
 }>) {
   // Resolve the GitHub token owner once (cached in memory) and expose only
   // its PUBLIC fields to the app (no ids/secrets) for UI visualization.
-  const ownerResult = await getOwnerCached();
+  const [ownerResult, socialLinks] = await Promise.all([
+    getOwnerCached(),
+    getSiteLinks("GLOBAL"),
+  ]);
   const owner = toPublicOwner(ownerResult.owner);
+
+  const sameAs = socialLinks
+    .map((l) => l.targetUrl)
+    .filter((u) => u.startsWith("https://") || u.startsWith("http://"));
+  const emailLink = socialLinks.find((l) => l.targetUrl.startsWith("mailto:"));
+
+  const personJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: owner?.name || "PRAS Samin",
+    alternateName: [APP_NAME, owner?.username].filter(Boolean),
+    url: CREATOR_LINK,
+    ...(owner?.avatar_url ? { image: owner.avatar_url } : {}),
+    description: owner?.bio || META_DESCRIPTION,
+    jobTitle: "Software Engineer",
+    ...(emailLink
+      ? { email: emailLink.targetUrl.replace(/^mailto:/, "") }
+      : {}),
+    ...(sameAs.length > 0 ? { sameAs } : {}),
+  };
 
   return (
     <html
@@ -87,6 +111,12 @@ export default async function RootLayout({
       <body
         className={`${poppins.className} ${rethinkSans.variable} ${inter.variable} antialiased overflow-x-clip`}
       >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(personJsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
         <RootProviders initialOwner={owner}>{children}</RootProviders>
       </body>
     </html>
