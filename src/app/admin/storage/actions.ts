@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAdminSession } from "@/lib/auth/require-admin";
 import { cloudinary } from "@/lib/storage/provider";
 import {
   storageServer as storage
@@ -47,6 +48,7 @@ function insertIntoNestedObject(
  * Dedicated server action to fetch and assemble the full Cloudinary folder & file tree.
  */
 export async function getStorageStructureAction(prefix = "pras/portfolio") {
+  await requireAdminSession();
   try {
     const nestedStructure: any = {};
     const rootFolderName = prefix.split("/")[0] || "pras";
@@ -142,6 +144,7 @@ export async function deleteCloudinaryFileAction(
   publicId: string,
   resourceType?: FileResourceType,
 ) {
+  await requireAdminSession();
   try {
     const res = await storage.delete.file(publicId, resourceType);
     revalidatePath("/admin/storage");
@@ -153,6 +156,7 @@ export async function deleteCloudinaryFileAction(
 }
 
 export async function deleteCloudinaryFolderAction(path: string) {
+  await requireAdminSession();
   try {
     const res = await storage.delete.folder(path);
     revalidatePath("/admin/storage");
@@ -168,6 +172,7 @@ export async function deleteCloudinaryFolderAction(path: string) {
 }
 
 export async function createCloudinaryFolderAction(path: string) {
+  await requireAdminSession();
   try {
     const res = await storage.create.folder(path);
     revalidatePath("/admin/storage");
@@ -188,6 +193,7 @@ export async function renameCloudinaryResourceAction(payload: {
   type: "folder" | "file";
   public_id?: string;
 }) {
+  await requireAdminSession();
   try {
     const res = await storage.rename(payload);
     revalidatePath("/admin/storage");

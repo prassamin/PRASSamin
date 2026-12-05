@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAdminSession } from "@/lib/auth/require-admin";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -20,6 +21,12 @@ export const revalidate = 0;
  * - entityCount: number of published entities
  */
 export async function GET(req: NextRequest) {
+  try {
+    await requireAdminSession();
+  } catch {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
   try {
     const { searchParams } = new URL(req.url);
     const type = searchParams.get("type")?.trim() || "*";

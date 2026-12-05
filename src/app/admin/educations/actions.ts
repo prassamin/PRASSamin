@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { requireAdminSession } from "@/lib/auth/require-admin";
 import { revalidatePath } from "next/cache";
 
 export interface EducationActionInput {
@@ -13,6 +14,7 @@ export interface EducationActionInput {
 }
 
 export async function createEducationAction(data: EducationActionInput) {
+  await requireAdminSession();
   const school = data.school?.trim();
   const degree = data.degree?.trim();
   const field = data.field?.trim();
@@ -56,6 +58,7 @@ export async function updateEducationAction(
   id: number,
   data: EducationActionInput,
 ) {
+  await requireAdminSession();
   if (!id || typeof id !== "number" || isNaN(id)) {
     throw new Error("Valid Education ID is required for updating.");
   }
@@ -101,6 +104,7 @@ export async function updateEducationAction(
 }
 
 export async function deleteEducationAction(id: number) {
+  await requireAdminSession();
   if (!id || typeof id !== "number" || isNaN(id)) {
     throw new Error("Valid Education ID is required for deletion.");
   }
@@ -116,6 +120,7 @@ export async function deleteEducationAction(id: number) {
 }
 
 export async function deleteEducationDraftAction(id: string) {
+  await requireAdminSession();
   if (!id || typeof id !== "string") {
     throw new Error("Valid Draft ID is required.");
   }

@@ -5,11 +5,13 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { stringify } from "yaml";
 import { db } from "@/lib/db";
+import { requireAdminSession } from "@/lib/auth/require-admin";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content", "blogs");
 const SAFE_FILE = /^[a-zA-Z0-9._-]+\.mdx?$/;
 
 export async function getBlogFileAction(file: string) {
+  await requireAdminSession();
   if (!SAFE_FILE.test(file)) {
     return { success: false, error: "Invalid filename" };
   }
@@ -30,6 +32,7 @@ export interface BlogStats {
 }
 
 export async function getBlogStatsAction(slug: string): Promise<BlogStats> {
+  await requireAdminSession();
   try {
     const trackers = await db.blogViewTracker.findMany({
       where: { slug },
@@ -68,6 +71,7 @@ export async function getBlogStatsAction(slug: string): Promise<BlogStats> {
 }
 
 export async function saveBlogFileAction(file: string, content: string) {
+  await requireAdminSession();
   if (!SAFE_FILE.test(file)) {
     return { success: false, error: "Invalid filename" };
   }
@@ -86,6 +90,7 @@ export async function saveBlogFileAction(file: string, content: string) {
 }
 
 export async function deleteBlogDraftAction(id: string) {
+  await requireAdminSession();
   if (!id || typeof id !== "string") {
     throw new Error("Valid Draft ID is required.");
   }
@@ -111,6 +116,7 @@ export async function publishBlogDraftAction(
     content?: string;
   },
 ) {
+  await requireAdminSession();
   if (!draftId) throw new Error("Draft ID is required.");
 
   const draft = await db.draft.findUnique({

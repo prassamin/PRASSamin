@@ -5,11 +5,13 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { stringify } from "yaml";
 import { db } from "@/lib/db";
+import { requireAdminSession } from "@/lib/auth/require-admin";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content", "projects");
 const SAFE_FILE = /^[a-zA-Z0-9._-]+\.mdx?$/;
 
 export async function getProjectFileAction(file: string) {
+  await requireAdminSession();
   if (!SAFE_FILE.test(file)) {
     return { success: false, error: "Invalid filename" };
   }
@@ -32,6 +34,7 @@ export interface ProjectStats {
 export async function getProjectStatsAction(
   slug: string,
 ): Promise<ProjectStats> {
+  await requireAdminSession();
   try {
     const trackers = await db.projectViewTracker.findMany({
       where: { slug },
@@ -70,6 +73,7 @@ export async function getProjectStatsAction(
 }
 
 export async function saveProjectFileAction(file: string, content: string) {
+  await requireAdminSession();
   if (!SAFE_FILE.test(file)) {
     return { success: false, error: "Invalid filename" };
   }
@@ -88,6 +92,7 @@ export async function saveProjectFileAction(file: string, content: string) {
 }
 
 export async function deleteProjectDraftAction(id: string) {
+  await requireAdminSession();
   if (!id || typeof id !== "string") {
     throw new Error("Valid Draft ID is required.");
   }
@@ -113,6 +118,7 @@ export async function publishProjectDraftAction(
     content?: string;
   },
 ) {
+  await requireAdminSession();
   if (!draftId) throw new Error("Draft ID is required.");
 
   const draft = await db.draft.findUnique({

@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { requireAdminSession } from "@/lib/auth/require-admin";
 import { revalidatePath } from "next/cache";
 import { TestimonialCategoryType } from "@/types";
 
@@ -13,6 +14,7 @@ export interface TestimonialActionInput {
 }
 
 export async function getTestimonialsAction() {
+  await requireAdminSession();
   try {
     const list = await db.testimonial.findMany({
       orderBy: [{ order: "asc" }, { createdAt: "desc" }],
@@ -25,6 +27,7 @@ export async function getTestimonialsAction() {
 }
 
 export async function createTestimonialAction(data: TestimonialActionInput) {
+  await requireAdminSession();
   const quote = data.quote?.trim();
   const name = data.name?.trim();
   const role = data.role?.trim();
@@ -70,6 +73,7 @@ export async function updateTestimonialAction(
   id: number,
   data: TestimonialActionInput,
 ) {
+  await requireAdminSession();
   if (!id || typeof id !== "number" || isNaN(id)) {
     throw new Error("Valid Testimonial ID is required.");
   }
@@ -116,6 +120,7 @@ export async function reorderTestimonialsAction(
     order: number;
   }[],
 ) {
+  await requireAdminSession();
   if (!updates.length) return { success: true };
 
   try {
@@ -138,6 +143,7 @@ export async function reorderTestimonialsAction(
 }
 
 export async function deleteTestimonialAction(id: number) {
+  await requireAdminSession();
   if (!id || typeof id !== "number" || isNaN(id)) {
     throw new Error("Valid Testimonial ID is required.");
   }

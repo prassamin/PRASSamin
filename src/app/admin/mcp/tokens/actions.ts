@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
+import { requireAdminSession } from "@/lib/auth/require-admin";
 import { MCP_SCOPES } from "./constants";
 import type { McpScope } from "./constants";
 
@@ -41,6 +42,7 @@ export async function createMcpTokenAction(
   name: string,
   scopes: string[],
 ): Promise<{ token: string; record: McpTokenRecord }> {
+  await requireAdminSession();
   const cleanName = validateName(name);
   const cleanScopes = validateScopes(scopes);
 
@@ -69,6 +71,7 @@ export async function createMcpTokenAction(
 }
 
 export async function revokeMcpTokenAction(id: string): Promise<void> {
+  await requireAdminSession();
   await db.mcpToken.update({
     where: { id },
     data: { revokedAt: new Date() },
@@ -79,6 +82,7 @@ export async function updateMcpTokenScopeAction(
   id: string,
   scopes: string[],
 ): Promise<McpTokenRecord> {
+  await requireAdminSession();
   const cleanScopes = validateScopes(scopes);
   const updated = await db.mcpToken.update({
     where: { id },
@@ -98,5 +102,6 @@ export async function updateMcpTokenScopeAction(
 }
 
 export async function deleteMcpTokenAction(id: string): Promise<void> {
+  await requireAdminSession();
   await db.mcpToken.delete({ where: { id } });
 }

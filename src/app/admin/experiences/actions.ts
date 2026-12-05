@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { requireAdminSession } from "@/lib/auth/require-admin";
 import { revalidatePath } from "next/cache";
 
 export interface ExperienceActionInput {
@@ -15,6 +16,7 @@ export interface ExperienceActionInput {
 }
 
 export async function createExperienceAction(data: ExperienceActionInput) {
+  await requireAdminSession();
   const company = data.company?.trim();
   const role = data.role?.trim();
 
@@ -58,6 +60,7 @@ export async function updateExperienceAction(
   id: number,
   data: ExperienceActionInput,
 ) {
+  await requireAdminSession();
   if (!id || typeof id !== "number" || isNaN(id)) {
     throw new Error("Valid Experience ID is required for updating.");
   }
@@ -103,6 +106,7 @@ export async function updateExperienceAction(
 }
 
 export async function deleteExperienceAction(id: number) {
+  await requireAdminSession();
   if (!id || typeof id !== "number" || isNaN(id)) {
     throw new Error("Valid Experience ID is required for deletion.");
   }
@@ -118,6 +122,7 @@ export async function deleteExperienceAction(id: number) {
 }
 
 export async function deleteExperienceDraftAction(id: string) {
+  await requireAdminSession();
   if (!id || typeof id !== "string") {
     throw new Error("Valid Draft ID is required.");
   }
