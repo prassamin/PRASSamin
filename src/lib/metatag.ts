@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { getCurrentUrl } from "./url";
+import { META_KEYWORDS } from "@/config";
 
 export const metatag = async ({
   title,
@@ -17,14 +18,7 @@ export const metatag = async ({
   const url = new URL(await getCurrentUrl());
   const thumbnail = image || `${url.origin}/favicons/favicon-512x512-maskable.png`;
 
-  const fixedKeywords = [
-    "pras",
-    "pras samin",
-    "pras samin portfolio",
-    "portfolio",
-  ];
-
-  const margedkeywords: string[] = fixedKeywords.concat(keywords);
+  const margedkeywords: string[] = META_KEYWORDS.concat(keywords);
 
   const m: Metadata = {
     title: title,

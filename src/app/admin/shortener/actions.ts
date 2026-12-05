@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { randomBytes } from "node:crypto";
 import jwt from "jsonwebtoken";
@@ -117,7 +117,10 @@ export async function saveShortLinkAction(params: {
       },
       select: { id: true, code: true },
     });
+    updateTag("site-links");
     revalidatePath("/admin/shortener");
+    revalidatePath("/admin/social-links");
+    revalidatePath("/", "layout");
     return updated;
   }
 
@@ -133,7 +136,10 @@ export async function saveShortLinkAction(params: {
     select: { id: true, code: true },
   });
 
+  updateTag("site-links");
   revalidatePath("/admin/shortener");
+  revalidatePath("/admin/social-links");
+  revalidatePath("/", "layout");
   return created;
 }
 
@@ -146,7 +152,10 @@ export async function toggleShortLinkActiveAction(
     where: { id },
     data: { isActive: Boolean(isActive) },
   });
+  updateTag("site-links");
   revalidatePath("/admin/shortener");
+  revalidatePath("/admin/social-links");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 

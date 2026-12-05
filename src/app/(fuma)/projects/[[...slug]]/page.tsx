@@ -10,7 +10,6 @@ import { ProjectDetailBackground } from "../components/project-detail-background
 import ProjectsLayoutContainer from "../components/projects-layout-container";
 import { Link } from "@/components/link";
 import { LuEye, LuLink } from "react-icons/lu";
-import Footer from "@/components/footer";
 import { getProjects } from "@/lib/get-projects";
 import ProjectsView from "../view";
 import { BiSolidCategoryAlt } from "react-icons/bi";
@@ -23,12 +22,7 @@ const ProjectPage = async ({ params }: { params: Props }) => {
   const { slug } = await params;
   if (!slug || slug.length === 0) {
     const projectsData = await getProjects({ limit: "all" });
-    return (
-      <>
-        <ProjectsView initialProjects={projectsData.projects} />
-        <Footer />
-      </>
-    );
+    return <ProjectsView initialProjects={projectsData.projects} />;
   }
 
   const page = projectSource.getPage(slug);
@@ -162,9 +156,6 @@ const ProjectPage = async ({ params }: { params: Props }) => {
 
         <TrackView type="project" slug={fSlug} />
       </main>
-
-      {/* Global Footer */}
-      <Footer />
     </>
   );
 };

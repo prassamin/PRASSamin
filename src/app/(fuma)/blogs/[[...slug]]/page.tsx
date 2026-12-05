@@ -10,11 +10,10 @@ import { TrackView } from "@/components/track-view";
 import Image from "next/image";
 import { Link } from "@/components/link";
 import { LuBookOpen, LuEye } from "react-icons/lu";
-import Footer from "@/components/footer";
 import BlogsView from "../view";
 import { getBlogs } from "@/lib/get-blogs";
 import { getOwnerCached, toPublicOwner } from "@/lib/github";
-import { TWITTER_USERNAME } from "@/config";
+import { getSiteLinks } from "@/lib/get-site-links";
 import { getOrigin } from "@/lib/url";
 
 type Props = Promise<{ slug?: string[] }>;
@@ -26,8 +25,31 @@ const BlogPage = async ({ params }: { params: Props }) => {
     return <BlogsView blogs={blogsData.blogs} />;
   }
 
-  const owner = toPublicOwner((await getOwnerCached()).owner);
-  const origin = await getOrigin();
+  const [ownerResult, origin, socialLinks] = await Promise.all([
+    getOwnerCached(),
+    getOrigin(),
+    getSiteLinks("GLOBAL"),
+  ]);
+  const owner = toPublicOwner(ownerResult.owner);
+
+  const twitterLink = socialLinks.find(
+    (l) =>
+      l.targetUrl.startsWith("https://twitter.com/") ||
+      l.targetUrl.startsWith("https://x.com/"),
+  );
+  const twitterHandle =
+    twitterLink?.username?.replace(/^@/, "").trim() ||
+    (() => {
+      if (!twitterLink?.targetUrl) return "";
+      try {
+        return (
+          new URL(twitterLink.targetUrl).pathname.split("/").filter(Boolean)[0] ??
+          ""
+        );
+      } catch {
+        return "";
+      }
+    })();
 
   const page = source.getPage(slug);
   if (!page) notFound();
@@ -192,7 +214,7 @@ const BlogPage = async ({ params }: { params: Props }) => {
             <div className="flex items-center">
               <Link
                 className="relative group px-5 py-3 rounded-xl backdrop-blur-sm border border-transparent inline-flex items-center gap-2 mt-4 cursor-pointer bg-neutral-900/40 hover:bg-neutral-900/70 transition text-sm text-neutral-300 gradient-border gb-color-[linear-gradient(to_bottom_right,rgba(23,23,23,70%)_0%,#525252_62%,rgba(23,23,23,70%)_100%)]"
-                href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(`${origin}/blog/${fSlug}`)}&text=${encodeURIComponent(`I just read an article about ${page.data.title}${TWITTER_USERNAME && ` by @${TWITTER_USERNAME}`}.\n\n`)}`}
+                href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(`${origin}/blog/${fSlug}`)}&text=${encodeURIComponent(`I just read an article about ${page.data.title}${twitterHandle ? ` by @${twitterHandle}` : ""}.\n\n`)}`}
                 rel="noopener noreferrer"
                 target="_blank"
               >
@@ -256,7 +278,6 @@ const BlogPage = async ({ params }: { params: Props }) => {
 
         <TrackView type="blog" slug={fSlug} />
       </main>
-      <Footer />
     </>
   );
 };

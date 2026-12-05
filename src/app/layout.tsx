@@ -8,6 +8,7 @@ import {
   CREATOR,
   CREATOR_LINK,
   META_DESCRIPTION,
+  META_KEYWORDS,
   PUBLISHER,
 } from "@/config";
 
@@ -23,7 +24,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return {
     title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
     description: META_DESCRIPTION,
-    keywords: ["pras", "pras samin", "pras samin portfolio", "portfolio"],
+    keywords: META_KEYWORDS,
     publisher: PUBLISHER,
     creator: CREATOR,
     authors: [

@@ -3,12 +3,20 @@
 import React from "react";
 import { Link } from "@/components/link";
 import { LuArrowUpRight as ArrowUpRight } from "react-icons/lu";
-import { FaGithub, FaLinkedin, FaXTwitter, FaInstagram } from "react-icons/fa6";
 import Image from "next/image";
 import { cn } from "@heroui/styles";
 import { useInViewAnimationRef } from "@/hooks/use-in-view-animation";
+import type { SiteLinkItem } from "@/lib/get-site-links";
+import { SiteLinkIcon } from "@/components/site-link-icon";
+import { useSiteLinks } from "@/providers/site-links-provider";
 
-export const Footer: React.FC = () => {
+interface FooterProps {
+  socialLinks?: SiteLinkItem[];
+}
+
+export const Footer: React.FC<FooterProps> = ({ socialLinks: propLinks }) => {
+  const contextLinks = useSiteLinks().httpOnly();
+  const socialLinks = propLinks ?? contextLinks;
   const footerRef = useInViewAnimationRef<HTMLElement>();
   const navLinks = [
     { label: "Home", href: "/" },
@@ -20,33 +28,6 @@ export const Footer: React.FC = () => {
     { label: "Blog", href: "/blogs" },
     { label: "Resume", href: "/resume" },
     { label: "Support", href: "/donate" },
-  ];
-
-  const socialLinks = [
-    {
-      label: "GitHub",
-      href: "https://github.com/PRASSamin",
-      icon: FaGithub,
-      username: "@PRASSamin",
-    },
-    {
-      label: "LinkedIn",
-      href: "https://www.linkedin.com/in/prassamin/",
-      icon: FaLinkedin,
-      username: "in/prassamin",
-    },
-    {
-      label: "Twitter / X",
-      href: "https://twitter.com/prassamin78",
-      icon: FaXTwitter,
-      username: "@prassamin78",
-    },
-    {
-      label: "Instagram",
-      href: "https://instagram.com/prassamin",
-      icon: FaInstagram,
-      username: "@prassamin",
-    },
   ];
 
   return (
@@ -79,7 +60,14 @@ export const Footer: React.FC = () => {
       />
 
       <div className="layout relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-14 not-sm:pb-6 border-b border-neutral-900">
+        <div
+          className={cn(
+            "grid gap-10 lg:gap-8 pb-14 not-sm:pb-6 border-b border-neutral-900",
+            socialLinks.length === 0
+              ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-8"
+              : "grid-cols-1 md:grid-cols-2 lg:grid-cols-12",
+          )}
+        >
           {/* Identity & Live Location (cols 1-4) */}
           <div className="lg:col-span-4 flex flex-col justify-between">
             <div>
@@ -131,29 +119,33 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Connect (cols 9-12) */}
-          <div className="lg:col-span-4 flex flex-col gap-3 font-rethink">
-            <p className="font-mono text-neutral-400 text-xs uppercase tracking-wider font-semibold mb-1 flex items-center gap-1.5">
-              <span>Connect</span>
-            </p>
-            {socialLinks.map((s) => {
-              const Icon = s.icon;
+          <div className={cn("lg:col-span-4 flex flex-col gap-3 font-rethink")}>
+            {socialLinks.length !== 0 && (
+              <p className="font-mono text-neutral-400 text-xs uppercase tracking-wider font-semibold mb-1 flex items-center gap-1.5">
+                <span>Connect</span>
+              </p>
+            )}
+            {socialLinks.slice(0, 5).map((s) => {
               return (
-                <Link
-                  key={s.label}
-                  href={s.href}
+                <a
+                  key={s.id}
+                  href={s.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center justify-between text-neutral-400 hover:text-white text-sm transition-colors py-0.5"
+                  className="group flex items-center justify-between text-neutral-400 hover:text-white text-sm transition-colors py-0.5 cursor-newtab"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Icon className="size-4 text-neutral-500 group-hover:text-accent-300 transition-colors" />
+                    <SiteLinkIcon
+                      icon={s.icon}
+                      className="size-4 text-neutral-500 group-hover:text-accent-300 transition-colors"
+                    />
                     <span>{s.label}</span>
                   </div>
                   <span className="font-mono text-xs text-neutral-500 group-hover:text-neutral-300 transition-colors flex items-center gap-1">
-                    <span>{s.username}</span>
+                    {s.username && <span>{s.username}</span>}
                     <ArrowUpRight className="size-3 text-neutral-600 group-hover:text-accent-300 transition-colors" />
                   </span>
-                </Link>
+                </a>
               );
             })}
           </div>
@@ -241,7 +233,7 @@ export const Footer: React.FC = () => {
 
           {/* Full Width Justify-Between Letter Track with max-h-44 */}
           <div
-            className="w-full max-h-44 h-28 sm:h-36 md:h-44 flex items-center justify-evenly will-change-transform [transform:translateZ(0)]"
+            className="w-full max-h-44 h-28 sm:h-36 md:h-44 flex items-center justify-evenly will-change-transform transform-[translateZ(0)]"
             style={{
               maskImage:
                 "linear-gradient(to bottom, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.15) 100%)",

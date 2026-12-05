@@ -6,11 +6,9 @@ import {
   LuBookText,
   LuSearch,
   LuX,
-  LuClock,
   LuEye,
   LuCalendar,
 } from "react-icons/lu";
-import Footer from "@/components/footer";
 import Select from "@/components/ui/select";
 import { BlogCard } from "@/app/(fuma)/blogs/components/blog-card";
 import type { QueryBlogs } from "@/lib/get-blogs";
@@ -330,9 +328,6 @@ export default function BlogsView({ blogs }: BlogsViewProps = {}) {
           </div>
         </div>
       </motion.div>
-
-      {/* Footer */}
-      <Footer />
     </motion.div>
   );
 }

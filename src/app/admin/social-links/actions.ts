@@ -27,7 +27,7 @@ function revalidateLinksCache(): void {
   revalidatePath("/admin/social-links");
   revalidatePath("/admin/shortener");
   revalidatePath("/links");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 function isHttpUrl(raw: string): boolean {

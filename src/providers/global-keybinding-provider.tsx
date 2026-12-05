@@ -5,7 +5,7 @@ import axios from "axios";
 import { Spinner, toast } from "@heroui/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "@/hooks/use-router";
-import { useOwner } from "./owner-provider";
+import { useSiteLinks } from "./site-links-provider";
 
 export const GlobalKeyBindingProvider = ({
   children,
@@ -14,7 +14,9 @@ export const GlobalKeyBindingProvider = ({
 }) => {
   const [isSignOutProcessing, setIsSignOutProcessing] = useState(false);
   const router = useRouter();
-  const { owner } = useOwner();
+  const siteLinks = useSiteLinks().find((info) =>
+    info.targetUrl.startsWith("https://github.com/"),
+  );
 
   useEffect(() => {
     const guard = (e: KeyboardEvent) => {
@@ -57,7 +59,7 @@ export const GlobalKeyBindingProvider = ({
       {
         keys: ["G"],
         handler: async () => {
-          router.push(`https://github.com/${owner?.username}`);
+          if (siteLinks && siteLinks?.url) router.push(siteLinks.url);
         },
       },
       {

@@ -1,3 +1,4 @@
+import { getSiteLinks } from "@/lib/get-site-links";
 import { metatag } from "@/lib/metatag";
 
 export const generateMetadata = () => {
@@ -7,7 +8,15 @@ export const generateMetadata = () => {
   });
 };
 
-export default function ResumePage() {
+export default async function ResumePage() {
+  const siteLinks = await getSiteLinks("GLOBAL");
+  const github = siteLinks.find((info) =>
+    info.targetUrl.startsWith("https://github.com/"),
+  );
+  const linkedin = siteLinks.find((info) =>
+    info.targetUrl.startsWith("https://linkedin.com/"),
+  );
+  const mailto = siteLinks.find((info) => info.targetUrl.startsWith("mailto:"));
   return (
     <div
       style={{
@@ -42,13 +51,15 @@ export default function ResumePage() {
             PRAS Samin
           </h1>
           <div style={{ fontSize: "14px" }}>
-            <a
-              href="mailto:prassamin@gmail.com"
-              style={{ color: "#000", textDecoration: "none" }}
-            >
-              prassamin@gmail.com
-            </a>{" "}
-            |
+            {mailto && <>
+              <a
+                href={mailto.url}
+                style={{ color: "#000", textDecoration: "none" }}
+              >
+                {mailto.targetUrl.replace("mailto:", "")}
+              </a>{" "}
+              |
+            </>}
             <a
               href="https://pras.me"
               style={{
@@ -59,28 +70,36 @@ export default function ResumePage() {
             >
               pras.me
             </a>{" "}
-            |
-            <a
-              href="https://github.com/prassamin"
-              style={{
-                color: "#000",
-                textDecoration: "none",
-                marginLeft: "5px",
-              }}
-            >
-              github.com/prassamin
-            </a>{" "}
-            |
-            <a
-              href="https://linkedin.com/in/prassamin"
-              style={{
-                color: "#000",
-                textDecoration: "none",
-                marginLeft: "5px",
-              }}
-            >
-              linkedin.com/in/prassamin
-            </a>
+            {github && (
+              <>
+                |
+                <a
+                  href={github.url}
+                  style={{
+                    color: "#000",
+                    textDecoration: "none",
+                    marginLeft: "5px",
+                  }}
+                >
+                  {github.targetUrl}
+                </a>{" "}
+              </>
+            )}
+            {linkedin && (
+              <>
+                |
+                <a
+                  href={linkedin.url}
+                  style={{
+                    color: "#000",
+                    textDecoration: "none",
+                    marginLeft: "5px",
+                  }}
+                >
+                  {linkedin.targetUrl}
+                </a>
+              </>
+            )}
           </div>
         </header>
 

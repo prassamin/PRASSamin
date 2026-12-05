@@ -3,11 +3,13 @@
 import React, { useRef, useState } from "react";
 import { Link } from "@/components/link";
 import { HeroGrid } from "./hero-grid";
-import { FaGithub, FaXTwitter, FaInstagram } from "react-icons/fa6";
 import { LuArrowDown } from "react-icons/lu";
 import { motion, type Variants } from "framer-motion";
 import { useOwner } from "@/providers/owner-provider";
 import { useInViewAnimationRef } from "@/hooks/use-in-view-animation";
+import { SiteLinkIcon } from "@/components/site-link-icon";
+import { Tooltip } from "@/components/ui/tooltip";
+import { useSiteLinks } from "@/providers/site-links-provider";
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -44,6 +46,7 @@ const gridVariants: Variants = {
 };
 
 const HeroSection: React.FC = () => {
+  const socialLinks = useSiteLinks(5).httpOnly();
   const heroRef = useInViewAnimationRef<HTMLElement>();
   const btnRef = useRef<HTMLAnchorElement>(null);
   const [cursorPos, setCursorPos] = useState({ x: 50, y: 50 });
@@ -184,38 +187,28 @@ const HeroSection: React.FC = () => {
           </motion.div>
 
           {/* Social Links Bar */}
-          <motion.div
-            variants={textVariants}
-            className="mt-8 flex items-center gap-4 text-neutral-500"
-          >
-            <Link
-              href="https://github.com/PRASSamin"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-1 hover:text-neutral-200 transition-colors flex items-center gap-1.5 text-xs"
-              title="GitHub"
+          {socialLinks.length !== 0 && (
+            <motion.div
+              variants={textVariants}
+              className="mt-8 flex items-center gap-4 text-neutral-500"
             >
-              <FaGithub className="size-5" />
-            </Link>
-            <Link
-              href="https://twitter.com/prassami"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-1 hover:text-neutral-200 transition-colors flex items-center gap-1.5 text-xs"
-              title="Twitter"
-            >
-              <FaXTwitter className="size-5" />
-            </Link>
-            <Link
-              href="https://www.instagram.com/imprassamin/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-1 hover:text-neutral-200 transition-colors flex items-center gap-1.5 text-xs"
-              title="Instagram"
-            >
-              <FaInstagram className="size-5" />
-            </Link>
-          </motion.div>
+              {socialLinks.map((link) => (
+                <Tooltip key={link.id} content={link.label}>
+                  <Link
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-1 hover:text-neutral-200 transition-colors flex items-center gap-1.5 text-xs"
+                  >
+                    <SiteLinkIcon
+                      icon={link.icon}
+                      className="size-5 text-neutral-500 group-hover:text-accent-300 transition-colors"
+                    />
+                  </Link>
+                </Tooltip>
+              ))}
+            </motion.div>
+          )}
         </motion.div>
       </div>
     </section>

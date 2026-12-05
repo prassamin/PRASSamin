@@ -7,8 +7,10 @@ import { TechStack } from "./tech-stack";
 import { useOwner } from "@/providers/owner-provider";
 import { Link } from "@/components/link";
 import { Reveal } from "@/components/reveal";
+import { useSiteLinks } from "@/providers/site-links-provider";
 
 export const HeroSection: React.FC = () => {
+  const siteLinks = useSiteLinks().find((info) => info.targetUrl.startsWith("https://github.com/"))
   const { owner } = useOwner();
   return (
     <div className="relative overflow-hidden w-full">
@@ -54,12 +56,12 @@ export const HeroSection: React.FC = () => {
                 {owner?.name || owner?.username || "PRAS Samin"}
               </h3>
 
-              <Link
-                href={`https://github.com/${owner?.username || "prassamin"}`}
+              {siteLinks && <Link
+                href={siteLinks.url}
                 className="b1 text-neutral-400 mt-2"
               >
-                @{owner?.username || "prassamin"}
-              </Link>
+                {siteLinks.username}
+              </Link>}
 
               <p className="b1 text-neutral-400 mt-8 leading-relaxed">
                 Hi, I&apos;m <span className="text-foreground">PRAS</span>. a
